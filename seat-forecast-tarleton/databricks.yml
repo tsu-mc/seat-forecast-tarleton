@@ -10,11 +10,12 @@ bundle:
   name: seat-forecast
 
 variables:
-  warehouse_id: `ec99fe1d23698f3e`
+  warehouse_id: 
     description: SQL warehouse the app reads through (serverless recommended). REQUIRED.
-  catalog: `aiml`
+    default: ec99fe1d23698f3e
+  catalog:
     description: Unity Catalog catalog for the forecast tables
-    default: main
+    default: aiml
   schema:
     description: Schema for the forecast tables (created by the job if missing)
     default: seat_forecast
