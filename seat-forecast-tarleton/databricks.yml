@@ -1,0 +1,126 @@
+# Fall Seat Forecast: Declarative Automation Bundle (DAB)
+#
+#   databricks bundle deploy -t dev        # create the job and the app
+#   databricks bundle run    -t dev seat_forecast_refresh   # load, build, grant, check (27 tests)
+#   databricks bundle run    -t dev seat_forecast           # start the app with its code
+#
+# Set the variables below (or pass --var name=value). See docs/DEPLOY.md.
+
+bundle:
+  name: seat-forecast
+
+variables:
+  warehouse_id: `ec99fe1d23698f3e`
+    description: SQL warehouse the app reads through (serverless recommended). REQUIRED.
+  catalog: `aiml`
+    description: Unity Catalog catalog for the forecast tables
+    default: main
+  schema:
+    description: Schema for the forecast tables (created by the job if missing)
+    default: seat_forecast
+  app_name:
+    description: Name of the Databricks App (lowercase letters, numbers, dashes)
+    default: seat-forecast
+  institution:
+    description: Shown at the top of the page and in the browser title
+    default: Tarleton State University
+  short_name:
+    description: Used in the headline ("Tarleton filled 17,678 seats ...")
+    default: Tarleton
+  masthead:
+    description: Line above the title, e.g. "Tarleton State University, Office of the Provost"
+    default: Tarleton State University
+  app_users_group:
+    description: Workspace group allowed to open the app (department heads and deans)
+    default: users
+  timezone:
+    description: Time zone for the "page refreshed" stamp
+    default: America/Chicago
+
+sync:
+  exclude:
+    - "**/__pycache__"
+    - ui_reference/**
+
+resources:
+  apps:
+    seat_forecast:
+      name: ${var.app_name}
+      description: Fall Seat Forecast for ${var.institution}
+      source_code_path: ./app
+      config:
+        command: ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
+        env:
+          - name: DATABRICKS_WAREHOUSE_ID
+            value_from: sql-warehouse
+          - name: SF_CATALOG
+            value: ${var.catalog}
+          - name: SF_SCHEMA
+            value: ${var.schema}
+          - name: SF_INSTITUTION
+            value: ${var.institution}
+          - name: SF_SHORT_NAME
+            value: ${var.short_name}
+          - name: SF_MASTHEAD
+            value: ${var.masthead}
+          - name: SF_TIMEZONE
+            value: ${var.timezone}
+      resources:
+        - name: sql-warehouse
+          sql_warehouse:
+            id: ${var.warehouse_id}
+            permission: CAN_USE
+      permissions:
+        - group_name: ${var.app_users_group}
+          level: CAN_USE
+
+  jobs:
+    seat_forecast_refresh:
+      name: Seat Forecast refresh
+      description: >-
+        Fall Seat Forecast: load terms/sections (the sample data, until 10_load_sample is replaced with
+        views over the registrar tables), run sql/seat_forecast.sql, persist sf_population and the
+        default forecast, grant the app read access, then run the parity checks against expected/.
+      max_concurrent_runs: 1
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: schema
+          default: ${var.schema}
+        - name: app_name
+          default: ${resources.apps.seat_forecast.name}
+      schedule:
+        quartz_cron_expression: "0 0 5 * * ?"
+        timezone_id: ${var.timezone}
+        pause_status: PAUSED
+      tasks:
+        - task_key: load_sample
+          notebook_task:
+            notebook_path: notebooks/10_load_sample.py
+        - task_key: build_forecast
+          depends_on: [{task_key: load_sample}]
+          notebook_task:
+            notebook_path: notebooks/20_build_forecast.py
+        - task_key: grant_app
+          depends_on: [{task_key: build_forecast}]
+          notebook_task:
+            notebook_path: notebooks/25_grant_app.py
+        - task_key: validate
+          depends_on: [{task_key: build_forecast}]
+          notebook_task:
+            notebook_path: notebooks/30_validate.py
+
+targets:
+  dev:
+    default: true
+    mode: development
+   #  workspace: ws-edw-databricks-dev
+    #   host: https://adb-458919180456273.13.azuredatabricks.net   # or use a CLI profile: -p <profile>
+  
+  prod:
+    mode: production
+    # workspace:
+    #   host: https://<your-workspace>
+    #   root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+    # run_as:
+    #   service_principal_name: <application-id-of-a-service-principal>

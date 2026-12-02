@@ -1,0 +1,25 @@
+{
+  "scenario": {
+    "fill": 0.85,
+    "growth": 0.0,
+    "bump": 0.1,
+    "trend": "recent",
+    "labs": true,
+    "filters": {}
+  },
+  "terms": [
+    "Fall 2024",
+    "Fall 2025",
+    "Fall 2026"
+  ],
+  "next": "Fall 2027",
+  "totals": {
+    "lines": 99,
+    "notLast": 3,
+    "filled": 17678,
+    "trend": 18244,
+    "expected": 18244,
+    "grown": 0,
+    "toOffer": 21514
+  }
+}

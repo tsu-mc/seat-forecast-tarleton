@@ -1,0 +1,27 @@
+{
+  "season": "Fall",
+  "years": 3,
+  "defaultFill": 0.85,
+  "minFill": 0.6,
+  "maxFill": 1.0,
+  "defaultGrowth": 0,
+  "maxGrowth": 0.1,
+  "labsByDefault": true,
+  "excludeTypes": [
+    "PRA"
+  ],
+  "excludeColleges": [
+    "Not stated",
+    "Graduate Studies"
+  ],
+  "maxSwing": 0.25,
+  "organisedInstructionTypes": [
+    "LEC",
+    "SEM",
+    "LAB",
+    "LLB",
+    "PRA"
+  ],
+  "defaultTrend": "recent",
+  "defaultBump": 0.1
+}

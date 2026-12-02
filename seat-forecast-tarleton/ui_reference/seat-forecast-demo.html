@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fall 2027 Seat Forecast | Demo with invented data</title>
+<meta name="description" content="Seat Forecast, a dashboard with one job: how many seats each course needs next fall, shown on invented data for a fictional university.">
+<script>
+(function () {
+  "use strict";
+
+  var KEY = "ccTheme";
+  var root = document.documentElement;
+
+  function stored() {
+    // Private browsing throws on access rather than returning null.
+    try {
+      return localStorage.getItem(KEY);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function remember(theme) {
+    try {
+      localStorage.setItem(KEY, theme);
+    } catch (e) {
+      
+    }
+  }
+
+  function preferred() {
+    var saved = stored();
+    if (saved === "dark" || saved === "light") return saved;
+    // No choice on record, so follow the operating system.
+    return window.matchMedia
+      && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+
+  function apply(theme, persist) {
+    var changed = root.getAttribute("data-theme") !== theme;
+    root.setAttribute("data-theme", theme);
+    if (persist) remember(theme);
+    var dark = theme === "dark";
+    var buttons = document.querySelectorAll("[data-theme-toggle]");
+    for (var i = 0; i < buttons.length; i++) {
+      var b = buttons[i];
+      b.setAttribute("aria-pressed", String(dark));
+      // The button says what it will do, not what is currently on.
+      b.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+      var label = b.querySelector("[data-theme-label]");
+      if (label) label.textContent = dark ? "Light" : "Dark";
+    }
+    // A page that draws with colours read from the computed style has to redraw. Announced
+    // rather than assumed, so this file never has to know which pages those are.
+    if (changed && window.CustomEvent) {
+      document.dispatchEvent(new CustomEvent("ccthemechange", { detail: { theme: theme } }));
+    }
+  }
+
+  // Before paint. The DOM is not ready yet, so the buttons are wired up below.
+  apply(preferred(), false);
+
+  window.ccTheme = {
+    current: function () { return root.getAttribute("data-theme"); },
+    set: function (theme) { apply(theme === "dark" ? "dark" : "light", true); },
+    toggle: function () { apply(root.getAttribute("data-theme") === "dark" ? "light" : "dark", true); }
+  };
+
+  function wire() {
+    apply(root.getAttribute("data-theme"), false);
+    var buttons = document.querySelectorAll("[data-theme-toggle]");
+    for (var i = 0; i < buttons.length; i++) {
+      buttons[i].addEventListener("click", function () { window.ccTheme.toggle(); });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", wire);
+  } else {
+    wire();
+  }
+
+  // Follow the operating system as it changes, but only while nobody has overridden it.
+  if (window.matchMedia) {
+    var query = window.matchMedia("(prefers-color-scheme: dark)");
+    var onChange = function (event) {
+      if (!stored()) apply(event.matches ? "dark" : "light", false);
+    };
+    if (query.addEventListener) query.addEventListener("change", onChange);
+    else if (query.addListener) query.addListener(onChange);
+  }
+})();
+</script>
+<style>
+
+:root{
+  --paper:#f6f5f9; --surface:#fff; --ink:#191721; --soft:#575465; --faint:#6c667b;
+  --line:#e2dfea; --line-strong:#cbc7d7;
+  --brand:#2D4E8A; --brand-ink:#24427A; --brand-wash:#EEF2F9; --brand-edge:#C3D0E6;
+  --gold:#8f6a12; --lift:0 1px 2px rgba(25,23,33,.06),0 8px 24px -16px rgba(25,23,33,.18);
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;
+  --serif:ui-serif,"New York","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --paper:#131118; --surface:#1b1922; --ink:#f1eff5; --soft:#aaa6b6; --faint:#8f8a9d;
+  --line:#2b2835; --line-strong:#3d3949;
+  --brand:#4A6FB0; --brand-ink:#8FAAE0; --brand-wash:#1A2335; --brand-edge:#34466A;
+  --gold:#d8b45e; --lift:0 1px 2px rgba(0,0,0,.3),0 8px 24px -16px rgba(0,0,0,.6);
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 var(--sans);
+  font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+:focus-visible{outline:2px solid var(--brand-ink);outline-offset:2px;border-radius:3px}
+.shell{max-width:76rem;margin:0 auto;padding:0 32px}
+.band{height:6px;background:var(--brand)}
+
+
+header.top{padding:30px 0 22px;display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-end;justify-content:space-between}
+.home{margin:16px 0 -14px;font-size:13px}
+.home a{color:var(--brand-ink)}
+.inst{margin:0 0 8px;font-size:13.5px;color:var(--brand-ink);font-weight:600}
+h1{margin:0;font:600 clamp(30px,3.6vw,40px)/1.08 var(--serif);letter-spacing:-.015em}
+.rule{height:2px;width:72px;background:var(--gold);margin:14px 0 0}
+.meta{margin:12px 0 0;font-size:13px;color:var(--faint)}
+.theme{background:none;border:1px solid var(--line-strong);border-radius:6px;color:var(--soft);
+  font:inherit;font-size:13px;padding:6px 12px;cursor:pointer}
+.theme:hover{color:var(--brand-ink);border-color:var(--brand-edge)}
+
+
+.controls{background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--lift)}
+.filters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) auto;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line)}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field label,.knob label{font-size:12.5px;font-weight:600;color:var(--soft)}
+select{font:inherit;font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);
+  border-radius:6px;padding:7px 9px;min-width:0;width:100%}
+.clear{align-self:end;background:none;border:0;color:var(--brand-ink);font:inherit;font-size:13.5px;font-weight:600;
+  padding:8px 4px;cursor:pointer;white-space:nowrap}
+.clear:hover{text-decoration:underline}
+.knobs .side{display:flex;flex-direction:column;gap:14px}
+.trendpick{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600}
+.trendpick select{font:inherit;font-weight:400}
+.knobs{display:grid;grid-template-columns:1fr 1fr auto;gap:18px 40px;padding:16px 18px 18px;align-items:start}
+.knob .row{display:flex;align-items:center;gap:14px;margin-top:4px}
+.knob input[type=range]{flex:1;min-width:0;accent-color:var(--brand)}
+.knob output{font:600 22px/1 var(--serif);color:var(--brand-ink);min-width:3.2em;text-align:right}
+.hint{margin:6px 0 0;font-size:12.5px;color:var(--faint)}
+.labs.places{padding-top:0}
+.labs{display:flex;align-items:center;gap:9px;font-size:14px;color:var(--soft);cursor:pointer;padding-top:26px;white-space:nowrap}
+.labs input{accent-color:var(--brand);width:16px;height:16px;margin:0}
+
+
+.answer{padding:34px 0 26px}
+.answer p.big{margin:0;font:500 clamp(22px,2.5vw,29px)/1.32 var(--serif);text-wrap:pretty}
+.answer .n{font-weight:700;color:var(--ink)}
+.answer .n.next{color:var(--brand-ink)}
+.answer p.how{margin:12px 0 0;font-size:14px;color:var(--soft)}
+
+
+.bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:0 0 12px}
+.bar input[type=search]{font:inherit;font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);
+  border-radius:6px;padding:7px 11px;width:260px;max-width:100%}
+.bar .count{font-size:13px;color:var(--faint);margin-right:auto}
+.btn{background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:6px;font:inherit;font-size:13.5px;
+  font-weight:500;padding:7px 13px;cursor:pointer}
+.btn:hover{border-color:var(--brand-edge);color:var(--brand-ink)}
+.tablewrap{background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--lift);overflow:auto;max-height:76vh}
+table{border-collapse:separate;border-spacing:0;width:100%;min-width:720px;font-size:14px}
+thead th{position:sticky;background:var(--surface);z-index:2;padding:0;border-bottom:1px solid var(--line);
+  font:600 11.5px/1.3 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--soft);
+  text-align:center;vertical-align:middle;text-wrap:balance}
+thead tr:first-child th{top:0;height:40px}
+thead tr:nth-child(2) th{top:var(--row1,40px)}
+thead th.group{padding:12px 10px 10px;color:var(--ink);border-bottom:1px solid var(--line-strong)}
+thead th.proj{background:var(--brand-wash);color:var(--brand-ink);border-left:2px solid var(--brand)}
+thead tr:nth-child(2) th{border-bottom:2px solid var(--line-strong)}
+thead th[rowspan]{border-bottom:2px solid var(--line-strong)}
+th button{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  width:100%;min-height:100%;padding:12px 14px;cursor:pointer;text-align:center;text-wrap:balance}
+th button:hover{color:var(--brand-ink)}
+th button:focus-visible{outline:2px solid var(--brand-ink);outline-offset:-2px}
+th .lbl{position:relative}
+th .sub{display:block;font-weight:400;font-size:11.5px;letter-spacing:0;text-transform:none;color:var(--faint);margin-top:4px;line-height:1.35}
+th.group .sub{margin-top:3px}
+th.proj .sub{color:var(--brand-ink);opacity:.8}
+th .arrow{position:absolute;left:100%;top:50%;transform:translateY(-50%);padding-left:5px;font-size:9px;color:var(--brand-ink)}
+tbody td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+tbody td.course{text-align:left;white-space:normal;min-width:260px}
+tbody td.course .code{font-weight:600;letter-spacing:.01em}
+tbody td.course .title{display:block;color:var(--soft);font-size:13px;margin-top:1px}
+tbody td.type{color:var(--soft);font-size:13px}
+tbody td.size{color:var(--soft);border-left:1px solid var(--line)}
+tbody td.size .from{display:block;font-size:11.5px;color:var(--faint)}
+tbody td.proj .for{display:block;font-size:11.5px;font-weight:500;color:var(--faint)}
+thead th.sizeh{border-left:1px solid var(--line)}
+tbody td.proj{background:var(--brand-wash);border-left:2px solid var(--brand);font-weight:700;color:var(--brand-ink);font-size:15px}
+thead th.sech{border-left:1px solid var(--line)}
+tbody td.sec{border-left:1px solid var(--line)}
+thead th.sech{min-width:190px}
+thead td.inslider{position:sticky;top:var(--row1,40px);z-index:2;background:var(--surface);border-bottom:2px solid var(--line-strong);border-left:1px solid var(--line);vertical-align:middle;padding:8px 14px;text-transform:none;letter-spacing:0;font-weight:400;font-size:11.5px;color:var(--faint)}
+.inslider label{display:block;margin-bottom:2px;text-align:center}
+.inslider .row{display:flex;align-items:center;gap:8px}
+.inslider input[type=range]{flex:1;min-width:0;accent-color:var(--brand);margin:0}
+.inslider output{font:600 14px/1 var(--serif);color:var(--brand-ink);min-width:2.6em;text-align:right}
+tbody td .nsize{color:var(--faint);font-size:12.5px}
+tbody td .nsize small{font-size:10.5px}
+tbody td.none{color:var(--line-strong)}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:color-mix(in srgb,var(--brand-wash) 55%,var(--surface))}
+tbody tr:hover td.proj{background:var(--brand-wash)}
+tbody tr.off td{color:var(--faint)}
+tbody tr.off td.proj{color:var(--faint);font-weight:500}
+.flag{display:block;margin-top:4px;font-size:12px;color:var(--gold)}
+
+tbody tr.has-places td{border-bottom-color:transparent}
+tbody tr.place td{padding-top:5px;padding-bottom:5px;font-size:13px;color:var(--soft);border-bottom:0}
+tbody tr.place.last td{border-bottom:1px solid var(--line);padding-bottom:10px}
+tbody tr.place td.course{padding-left:28px}
+tbody tr.place td.course .where{display:block;border-left:2px solid var(--line-strong);padding-left:10px}
+tbody tr.place td.proj{font-size:13.5px;font-weight:600}
+tbody tr.place.gone td{color:var(--faint)}
+tbody tr.place.gone td.proj{font-weight:400;color:var(--faint)}
+.empty{padding:40px;text-align:center;color:var(--soft)}
+
+
+details.notes{margin:22px 0 0;border-top:1px solid var(--line);padding-top:14px}
+details.notes summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--brand-ink)}
+details.notes ul{margin:12px 0 0;padding-left:18px;font-size:13.5px;line-height:1.6;color:var(--soft)}
+details.notes li{margin-bottom:6px}
+details.notes b{color:var(--ink);font-weight:600}
+details.notes:last-of-type{margin-bottom:64px}
+details.changes time{color:var(--ink);font-weight:600}
+
+@media (max-width:900px){
+  .shell{padding:0 16px}
+  .filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .knobs{grid-template-columns:1fr}
+  .labs{padding-top:0}
+  .tablewrap{max-height:none}
+}
+.notice{margin:0 0 22px;padding:12px 16px;border-left:4px solid var(--gold);background:var(--gold-wash);border-radius:0 8px 8px 0;font-size:14px;color:var(--ink)}
+.notice b{font-weight:700}
+.inst .pill{display:inline-block;margin-left:10px;border:1px solid var(--brand-edge);background:var(--brand-wash);color:var(--brand-ink);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;vertical-align:1px}
+:root{--gold-wash:#fbf5e6}:root[data-theme="dark"]{--gold-wash:#2a2416}
+</style>
+</head>
+<body>
+<div class="band"></div>
+<div class="shell">
+  <header class="top">
+    <div>
+      <p class="inst">Example State University, Office of the Provost <span class="pill">Demo</span></p>
+      <h1>Fall 2027 Seat Forecast</h1>
+      <div class="rule"></div>
+      <p class="meta" id="stamp"></p>
+    </div>
+    <button class="theme" type="button" data-theme-toggle aria-pressed="false"><span data-theme-label>Dark</span> mode</button>
+  </header>
+
+  <p class="notice"><b>Demo with invented data.</b> Example State University is not a real university. Every college, department, course and number on this page is invented. The page and its arithmetic are the real Seat Forecast's, running on made-up course section scans.</p>
+
+  <section class="controls" aria-label="Choose courses and set the assumptions">
+    <div class="filters">
+      <div class="field"><label for="f-col">College</label><select id="f-col"></select></div>
+      <div class="field"><label for="f-dep">Department</label><select id="f-dep"></select></div>
+      <div class="field"><label for="f-cmp">Campus</label><select id="f-cmp"></select></div>
+      <div class="field"><label for="f-mod">Modality</label><select id="f-mod"></select></div>
+      <div class="field"><label for="f-lvl">Level</label><select id="f-lvl"></select></div>
+      <button class="clear" type="button" id="clearFilters">Clear</button>
+    </div>
+    <div class="knobs">
+      <div class="knob"><label for="kGrow">Enrollment growth</label>
+        <div class="row"><input type="range" id="kGrow" min="0" step="1"><output id="vGrow" for="kGrow"></output></div>
+        <p class="hint">Added on top of each course's trend.</p></div>
+      <div class="knob"><label for="kFill">Fill seats to</label>
+        <div class="row"><input type="range" id="kFill" step="1"><output id="vFill" for="kFill"></output></div>
+        <p class="hint">Major courses usually 75–85%; gen ed courses 85–90%.</p></div>
+      <div class="side">
+        <label class="labs"><input type="checkbox" id="kLabs"> Include lab sections</label>
+        <label class="labs places"><input type="checkbox" id="kPlaces"> Show each campus and online</label>
+        <label class="trendpick" for="kTrend">Trend
+          <select id="kTrend">
+            <option value="recent">Recent Falls weighted more</option>
+            <option value="equal">All Falls weighted equally</option>
+          </select></label>
+      </div>
+    </div>
+  </section>
+
+  <section class="answer" aria-live="polite">
+    <p class="big" id="headline"></p>
+    <p class="how" id="how"></p>
+  </section>
+
+  <div class="bar">
+    <input type="search" id="q" placeholder="Find a course" aria-label="Find a course">
+    <span class="count" id="count"></span>
+    <button class="btn" type="button" id="csv">Download CSV</button>
+  </div>
+  <div class="tablewrap" id="tbl"></div>
+
+  <details class="notes"><summary>How total seats are worked out</summary><ul id="notes"></ul></details>
+</div>
+<script>
+
+(function (root) {
+  const sum = (a, f) => a.reduce((n, x) => n + f(x), 0);
+
+  function decode(view) {
+    const f = {};
+    view.rowFormat.forEach((k, i) => { f[k] = i; });
+    const d = view.dict;
+    return view.rows.map(x => {
+      const crs = d.crs[x[f.crs]];
+      return {
+        t: x[f.t], col: d.col[x[f.col]], dep: d.dep[x[f.dep]], crs, ttl: view.titles[crs] || "",
+        typ: d.typ[x[f.typ]], mod: d.mod[x[f.mod]], cmp: d.cmp[x[f.cmp]], lvl: d.lvl[x[f.lvl]],
+        ses: d.ses[x[f.ses]], enr: x[f.enr], cap: x[f.cap], room: x[f.room], xl: !!x[f.xl],
+      };
+    });
+  }
+
+  const DIMS = ["col", "dep", "mod", "lvl", "cmp", "typ", "ses"];
+  const filter = (rows, F) => rows.filter(r => DIMS.every(k => !F[k] || r[k] === F[k]));
+
+  const keyOf = r => [r.crs, r.typ, r.cmp, r.mod, r.ses].join("|");
+
+  function groups(rows) {
+    const map = new Map();
+    rows.forEach(r => {
+      const k = keyOf(r);
+      let g = map.get(k);
+      if (!g) {
+        g = { key: k, crs: r.crs, ttl: r.ttl, typ: r.typ, cmp: r.cmp, mod: r.mod, ses: r.ses, col: r.col, dep: r.dep,
+              lvl: r.lvl, sections: 0, enrolled: 0, seats: 0, maxRoom: null, crossListed: 0 };
+        map.set(k, g);
+      }
+      g.sections++;
+      g.enrolled += r.enr;
+      g.seats += r.cap;
+      if (r.room > 0) g.maxRoom = Math.max(g.maxRoom || 0, r.room);
+      if (r.xl) g.crossListed++;
+    });
+    return [...map.values()];
+  }
+
+  const isOnline = g => g.mod === "Internet";
+
+  
+  function scenarioCap(g, S) {
+    const now = g.seats / g.sections;
+    let cap = Math.round(now * (1 + S.increase));
+    if (S.respectRooms && !isOnline(g) && g.maxRoom) cap = Math.min(cap, Math.max(g.maxRoom, Math.round(now)));
+    return Math.max(1, cap);
+  }
+
+  function needed(g, enrolled, S) {
+    const perSection = Math.max(1, Math.floor(scenarioCap(g, S) * S.fill));
+    return Math.max(1, Math.ceil(enrolled / perSection));
+  }
+
+  
+  function held(g, S) {
+    if (S.mergeTypes && !S.mergeTypes.includes(g.typ)) return true;
+    return !!S.mergeMinCap && g.seats / g.sections < S.mergeMinCap;
+  }
+
+  
+  function scenario(gs, S, basisMap) {
+    const byGroup = gs.map(g => {
+      const planFor = basisMap && basisMap.has(g.key) ? basisMap.get(g.key) : g.enrolled;
+      const hold = held(g, S);
+      const need = hold ? g.sections : Math.min(g.sections, needed(g, planFor, S));
+      const reduction = Math.max(0, g.sections - need);
+      return { ...g, planFor, held: hold, needed: need, reduction, savings: reduction * (S.cost || 0), scenarioCap: scenarioCap(g, S) };
+    });
+    const sectionsNow = sum(byGroup, g => g.sections), need = sum(byGroup, g => g.needed);
+    const enrolled = sum(byGroup, g => g.enrolled), planned = sum(byGroup, g => g.planFor);
+    const reduction = sum(byGroup, g => g.reduction);
+    return {
+      byGroup, sectionsNow, needed: need, reduction, savings: reduction * (S.cost || 0),
+      avgNow: sectionsNow ? enrolled / sectionsNow : null,
+      avgAfter: need ? planned / need : null,
+    };
+  }
+
+  
+  function basis(rows, terms, mode) {
+    const selected = terms[terms.length - 1];
+    const out = new Map();
+    if (mode !== "average") {
+      groups(rows.filter(r => r.t === selected)).forEach(g => out.set(g.key, g.enrolled));
+      return out;
+    }
+    const per = new Map();
+    terms.forEach(t => groups(rows.filter(r => r.t === t)).forEach(g => {
+      const a = per.get(g.key) || [];
+      a.push(g.enrolled);
+      per.set(g.key, a);
+    }));
+    per.forEach((a, k) => out.set(k, sum(a, x => x) / a.length));
+    return out;
+  }
+
+  function curve(gs, S, steps, basisMap) {
+    return steps.map(increase => ({ increase, reduction: scenario(gs, { ...S, increase }, basisMap).reduction }));
+  }
+
+  
+  function whySmall(rows, below) {
+    const size = new Map(groups(rows).map(g => [g.key, g.sections]));
+    const out = { several: 0, only: 0, crossListed: 0, small: 0, all: rows.length };
+    rows.forEach(r => {
+      if (r.enr >= below) return;
+      out.small++;
+      if (r.xl) out.crossListed++;
+      else if (size.get(keyOf(r)) > 1) out.several++;
+      else out.only++;
+    });
+    return out;
+  }
+
+  
+  function persistentlySmall(rowsByTerm, below) {
+    const seen = new Map();
+    rowsByTerm.forEach(rows => groups(rows).forEach(g => {
+      const o = seen.get(g.key) || { terms: 0, small: 0 };
+      o.terms++;
+      if (g.enrolled / g.sections < below) o.small++;
+      seen.set(g.key, o);
+    }));
+    return new Set([...seen].filter(([, o]) => o.terms >= 2 && o.small === o.terms).map(([k]) => k));
+  }
+
+  function trend(rowsByTerm, below = 10) {
+    return rowsByTerm.map(rows => {
+      const n = rows.length, enr = sum(rows, r => r.enr), seats = sum(rows, r => r.cap);
+      return {
+        sections: n,
+        avgSize: n ? enr / n : null,
+        fill: seats ? enr / seats : null,
+        smallShare: n ? rows.filter(r => r.enr < below).length / n : null,
+      };
+    });
+  }
+
+  function rollup(byGroup, dim) {
+    const map = new Map();
+    byGroup.forEach(g => {
+      const o = map.get(g[dim]) || { name: g[dim], sectionsNow: 0, needed: 0, reduction: 0, savings: 0, enrolled: 0 };
+      o.sectionsNow += g.sections; o.needed += g.needed; o.reduction += g.reduction;
+      o.savings += g.savings; o.enrolled += g.enrolled;
+      map.set(g[dim], o);
+    });
+    return [...map.values()];
+  }
+
+  
+  const capNow = g => g.seats / g.sections;
+
+  function kindOf(g, planFor, S) {
+    if (held(g, S)) return null;
+    if (g.sections > 1 && needed(g, planFor, { ...S, increase: 0 }) < g.sections) return "combine";
+    if (!g.seats || g.enrolled / g.seats < S.fullAt) return null;
+    if (S.respectRooms && !isOnline(g) && g.maxRoom && g.maxRoom <= Math.round(capNow(g))) return "room";
+    return g.sections > 1 ? "raise" : "single";
+  }
+
+  
+  function proposal(g, item, planFor, S) {
+    const typedCap = item.cap > 0 ? Math.round(item.cap) : null;
+    const cap = typedCap || (item.action === "raise" ? scenarioCap(g, S) : Math.max(1, Math.round(capNow(g))));
+    const fits = Math.max(1, Math.ceil(planFor / Math.max(1, Math.floor(cap * S.fill))));
+    const typedSections = item.sections > 0 ? Math.round(item.sections) : null;
+    const sections = Math.min(g.sections, Math.max(1, typedSections || fits));
+    const avoided = g.sections - sections;
+    return {
+      cap, sections, avoided, fits,
+      seatsAfter: cap * sections,
+      fillAfter: cap * sections ? planFor / (cap * sections) : null,
+      saving: avoided * (S.cost || 0),
+      typedCap: !!typedCap, typedSections: !!typedSections,
+      // A cut the students do not fit in, at the cap and fill planned. Keeping today's count
+      // is never flagged: that is how the course already runs.
+      short: avoided > 0 && sections < fits,
+      overRoom: !isOnline(g) && !!g.maxRoom && cap > g.maxRoom,
+    };
+  }
+
+  
+  function savesAt(g, planFor, S, max) {
+    for (let i = 0; i <= Math.round(max * 100); i++) {
+      if (proposal(g, { action: "raise" }, planFor, { ...S, increase: i / 100 }).avoided > 0) return i / 100;
+    }
+    return null;
+  }
+
+  
+  function candidates(gs, history, S, basisMap) {
+    const out = [];
+    gs.forEach(g => {
+      const planFor = basisMap && basisMap.has(g.key) ? basisMap.get(g.key) : g.enrolled;
+      const kind = kindOf(g, planFor, S);
+      if (!kind) return;
+      const ran = history.map(m => m.get(g.key)).filter(Boolean);
+      const same = ran.filter(h => {
+        const k = kindOf(h, h.enrolled, S);
+        return k === kind || (kind !== "combine" && (k === "raise" || k === "single" || k === "room"));
+      }).length;
+      const p = kind === "combine" || kind === "raise" ? proposal(g, { action: kind }, planFor, S) : null;
+      out.push({
+        ...g, kind, planFor, capNow: capNow(g), fill: g.seats ? g.enrolled / g.seats : null,
+        termsRan: ran.length, termsSame: same, pattern: ran.length >= 2 && same === ran.length,
+        avgFill: ran.length ? sum(ran, h => h.enrolled) / Math.max(1, sum(ran, h => h.seats)) : null,
+        proposal: p, avoided: p ? p.avoided : 0, saving: p ? p.saving : 0,
+        savesAt: kind === "raise" ? savesAt(g, planFor, S, S.maxIncrease ?? 0.5) : kind === "combine" ? 0 : null,
+      });
+    });
+    return out;
+  }
+
+  
+  function project(values, swing = 0.25, weights = null) {
+    const pts = values.map((v, i) => [i, v, weights ? weights[i] : 1]).filter(([, v]) => v != null);
+    if (!pts.length) return null;
+    const last = pts[pts.length - 1][1];
+    if (pts.length === 1) return last;
+    const sw = sum(pts, p => p[2]);
+    const mx = sum(pts, p => p[2] * p[0]) / sw, my = sum(pts, p => p[2] * p[1]) / sw;
+    const sxx = sum(pts, p => p[2] * (p[0] - mx) ** 2);
+    const slope = sxx ? sum(pts, p => p[2] * (p[0] - mx) * (p[1] - my)) / sxx : 0;
+    const next = my + slope * (values.length - mx);
+    return Math.max(0, Math.min(last * (1 + swing), Math.max(last * (1 - swing), next)));
+  }
+
+  function otherTypes(plan, g) {
+    const out = {};
+    plan.forEach(p => {
+      if (p.crs === g.crs && p.cmp === g.cmp && p.mod === g.mod && p.ses === g.ses && p.typ !== g.typ) {
+        out[p.typ] = (out[p.typ] || 0) + p.sections;
+      }
+    });
+    return out;
+  }
+
+  
+  function groupIndex(rows, terms) {
+    return terms.map(t => new Map(groups(rows.filter(r => r.t === t)).map(g => [g.key, g])));
+  }
+
+  
+  function planTotals(lines, dim) {
+    const tot = { courses: lines.length, sectionsNow: 0, sectionsAfter: 0, avoided: 0, saving: 0,
+                  enrolled: 0, planFor: 0, seatsNow: 0, seatsAfter: 0 };
+    const by = new Map();
+    lines.forEach(({ group: g, proposal: p, planFor }) => {
+      const add = o => {
+        o.sectionsNow += g.sections; o.sectionsAfter += p.sections; o.avoided += p.avoided; o.saving += p.saving;
+        o.enrolled += g.enrolled; o.planFor += planFor; o.seatsNow += g.seats; o.seatsAfter += p.seatsAfter;
+      };
+      add(tot);
+      if (dim) {
+        const name = g[dim];
+        if (!by.has(name)) by.set(name, { name, courses: 0, sectionsNow: 0, sectionsAfter: 0, avoided: 0, saving: 0,
+                                          enrolled: 0, planFor: 0, seatsNow: 0, seatsAfter: 0 });
+        const o = by.get(name); o.courses++; add(o);
+      }
+    });
+    tot.fillNow = tot.seatsNow ? tot.enrolled / tot.seatsNow : null;
+    tot.fillAfter = tot.seatsAfter ? tot.planFor / tot.seatsAfter : null;
+    return { ...tot, by: [...by.values()] };
+  }
+
+  
+  function recommend(byTerm, planned, S) {
+    const minTerms = S.minTerms || 2, fullAt = S.fullAt || 0.95;
+    const perTerm = byTerm.map(rows => new Map(groups(rows).map(g => [g.key, g])));
+    const latest = perTerm[perTerm.length - 1] || new Map();
+    const plan = planned ? groups(planned) : null;
+    const out = [];
+    latest.forEach((g, key) => {
+      const seen = perTerm.map(m => m.get(key) || null);
+      const ran = seen.filter(Boolean);
+      if (ran.length < minTerms || held(g, S)) return;
+      const hist = seen.map(x => (x ? x.enrolled : null));
+      const fills = seen.map(x => (x && x.seats ? x.enrolled / x.seats : null));
+      const capNow = g.seats / g.sections;
+      const projected = project(hist, S.maxSwing == null ? 0.25 : S.maxSwing);
+      let action = null, recommended = g.sections;
+      if (g.sections === 1 && ran.every(x => x.enrolled / x.sections < S.smallBelow)) {
+        action = "less-often";
+      } else {
+        const combineTo = Math.max(1, Math.ceil(projected / Math.max(1, Math.floor(capNow * S.fill))));
+        
+        const overflow = projected - g.sections * capNow;
+        const expandTo = g.sections + Math.max(0, Math.round(overflow / Math.max(1, capNow)));
+        const full = fills.filter(f => f != null && f >= fullAt).length;
+        if (ran.every(x => x.enrolled / x.seats < S.fill) && combineTo < g.sections) {
+          action = "combine"; recommended = combineTo;
+        } else if (full >= minTerms && fills[fills.length - 1] >= fullAt && expandTo > g.sections) {
+          action = "expand"; recommended = expandTo;
+        }
+      }
+      if (!action) return;
+      const change = recommended - g.sections;
+      out.push({
+        ...g, action, hist, fills, sectionsHist: seen.map(x => (x ? x.sections : null)),
+        sectionsLast: g.sections, capNow, projected, recommended, change,
+        scheduled: plan ? plan.filter(p => p.key === key).reduce((n, p) => n + p.sections, 0) : null,
+        
+        scheduledOther: plan ? otherTypes(plan, g) : null,
+        savings: -change * (S.cost || 0),
+      });
+    });
+    const rank = { combine: 0, expand: 1, "less-often": 2 };
+    return out.sort((a, b) => rank[a.action] - rank[b.action] || Math.abs(b.change) - Math.abs(a.change) || a.crs.localeCompare(b.crs));
+  }
+
+  const SS = { decode, filter, groups, keyOf, held, scenarioCap, needed, scenario, project, recommend, basis, curve, whySmall,
+               persistentlySmall, trend, rollup, kindOf, proposal, savesAt, candidates, groupIndex, planTotals, DIMS };
+  if (typeof module !== "undefined" && module.exports) module.exports = SS;
+  else root.SS = SS;
+})(typeof window !== "undefined" ? window : globalThis);</script>
+<script>
+
+(function (root) {
+  const SS = typeof module !== "undefined" && module.exports ? require("./section_size_calc.js") : root.SS;
+  const sum = (a, f) => a.reduce((n, x) => n + f(x), 0);
+
+  
+  const ONLINE = "Online (any campus)";
+  const REMOTE = ["Internet", "Two-Way Interactive Video"];
+  const onlineCampus = rows => rows.map(r => (REMOTE.includes(r.mod) ? { ...r, cmp: ONLINE } : r));
+
+  
+  const place = r => (REMOTE.includes(r.mod) || r.mod === "Face-to-face" || !r.mod ? r.cmp : r.cmp + ", " + r.mod);
+
+  
+  
+  const RECENT = n => Array.from({ length: n }, (_, i) => i + 1);
+
+  const split = p => (p.sections ? { size: p.enrolled / p.sections, n: p.sections } : null);
+
+  function lines(byTerm) {
+    const key = r => r.crs + "|" + r.typ;
+    const per = byTerm.map(rows => {
+      const m = new Map();
+      rows.forEach(r => {
+        const o = m.get(key(r)) || { crs: r.crs, ttl: r.ttl, typ: r.typ, col: r.col, dep: r.dep, enrolled: 0, seats: 0, sections: 0,
+          inPerson: { enrolled: 0, sections: 0 }, online: { enrolled: 0, sections: 0 }, at: new Map() };
+        o.enrolled += r.enr;
+        o.seats += r.cap;
+        o.sections++;
+        const w = place(r), p = o.at.get(w) || { enrolled: 0, seats: 0, sections: 0 };
+        p.enrolled += r.enr; p.seats += r.cap; p.sections++;
+        o.at.set(w, p);
+        const part = REMOTE.includes(r.mod) ? o.online : o.inPerson;   // the test onlineCampus uses
+        part.enrolled += r.enr;
+        part.sections++;
+        m.set(key(r), o);
+      });
+      return m;
+    });
+    const base = per[per.length - 1] || new Map();
+    const keys = new Set();
+    per.forEach(m => m.forEach((_, k) => keys.add(k)));
+    return [...keys].map(k => {
+      const seen = per.map(m => m.get(k) || null);
+      const latest = seen.filter(Boolean).pop();
+      const from = seen.lastIndexOf(latest);
+      const now = seen[seen.length - 1];
+      return {
+        key: k, crs: latest.crs, ttl: latest.ttl, typ: latest.typ, col: latest.col, dep: latest.dep,
+        hist: seen.map(x => (x ? x.enrolled : null)),
+        offeredLast: !!now,
+        
+        sizeLast: latest.enrolled / latest.sections, sectionsLast: latest.sections, sizeFrom: from,
+        
+        inPerson: split(latest.inPerson), online: split(latest.online),
+        elsewhere: now ? null : [...base.values()].filter(x => x.crs === latest.crs).map(x => x.typ),
+        places: places(seen),
+      };
+    });
+  }
+
+  
+  function places(seen) {
+    const names = new Set();
+    seen.forEach(x => x && x.at.forEach((_, w) => names.add(w)));
+    const now = seen[seen.length - 1];
+    return [...names].map(where => {
+      const at = seen.map(x => (x && x.at.get(where)) || null);
+      const latest = at.filter(Boolean).pop();
+      const p = now && now.at.get(where);
+      return {
+        where, hist: at.map(x => (x ? x.enrolled : null)), offeredLast: !!p,
+        enrolledLast: p ? p.enrolled : 0, seatsLast: p ? p.seats : 0,
+        sizeLast: latest.enrolled / latest.sections, sectionsLast: latest.sections, sizeFrom: at.lastIndexOf(latest),
+      };
+    }).sort((a, b) => b.enrolledLast - a.enrolledLast || b.sectionsLast - a.sectionsLast || a.where.localeCompare(b.where));
+  }
+
+  
+  function apportion(total, weights) {
+    const w = weights.some(x => x > 0) ? weights : weights.map(() => 1);
+    const all = sum(w, x => x);
+    const raw = w.map(x => (total * x) / all);
+    const out = raw.map(Math.floor);
+    let left = total - sum(out, x => x);
+    raw.map((x, i) => [x - out[i], i]).sort((a, b) => b[0] - a[0] || a[1] - b[1])
+      .forEach(([, i]) => { if (left > 0) { out[i]++; left--; } });
+    return out;
+  }
+
+  
+  function plan(list, S) {
+    const swing = S.maxSwing == null ? 0.25 : S.maxSwing;
+    return list.map(c => {
+      const trend = Math.round(SS.project(c.hist, swing, S.trend === "equal" ? null : RECENT(c.hist.length)));
+      const expected = Math.round(trend * (1 + S.growth));
+      const toOffer = Math.ceil(expected / S.fill);
+      const at = byPlace(c, expected, toOffer, S.bump || 0);
+      const sections = at
+        ? { size: null, n: sum(at.filter(p => p.offeredLast), p => p.sections.n) }
+        : sectionsFor(expected, c.sizeLast, S.bump || 0);
+      return { ...c, trend, expected, grown: expected - trend, toOffer, sections, places: at || c.places };
+    });
+  }
+
+  
+  function byPlace(c, expected, toOffer, bump) {
+    const on = c.places.filter(p => p.offeredLast);
+    if (on.length < 2) return null;
+    const by = on.some(p => p.enrolledLast > 0) ? on.map(p => p.enrolledLast) : on.map(p => p.seatsLast);
+    const e = apportion(expected, by), o = apportion(toOffer, by);
+    return c.places.map(p => {
+      const i = on.indexOf(p);
+      return i < 0 ? { ...p, expected: null, toOffer: null, sections: null }
+        : { ...p, expected: e[i], toOffer: o[i], sections: sectionsFor(e[i], p.sizeLast, bump) };
+    });
+  }
+
+  
+  function sectionsFor(students, avg, bump) {
+    const size = Math.max(1, Math.round(avg * (1 + bump)));
+    return { size, n: Math.ceil(students / size) };
+  }
+
+  
+  function totals(planned) {
+    const on = planned.filter(c => c.offeredLast);
+    return {
+      lines: on.length,
+      notLast: planned.length - on.length,
+      filled: sum(on, c => c.hist[c.hist.length - 1]),
+      trend: sum(on, c => c.trend),
+      expected: sum(on, c => c.expected),
+      grown: sum(on, c => c.grown),
+      toOffer: sum(on, c => c.toOffer),
+    };
+  }
+
+  const FP = { lines, plan, totals, onlineCampus, ONLINE, place, apportion };
+  if (typeof module !== "undefined" && module.exports) module.exports = FP;
+  else root.FP = FP;
+})(typeof window !== "undefined" ? window : globalThis);</script>
+<script>
+const COPY_MADE = "";
+const V = {"dataAsOf": "2026-11-06", "dataDates": {"lines": [{"date": "2026-11-06", "term": "Fall 2026", "what": "enrollment"}], "text": "Fall 2026 enrollment as of 6 Nov 2026 \u00b7 Fall 2024 and Fall 2025 are final"}, "dict": {"cmp": ["Main Campus", "Metro Center"], "col": ["Education \u0026 Behavioral Sciences", "Natural \u0026 Computational Sciences", "Engineering \u0026 Applied Technology", "Business \u0026 Economics", "Not stated", "Arts \u0026 Humanities"], "crs": ["BHVR-1010", "BHVR-2030", "BHVR-2060", "BHVR-3050", "BHVR-3080", "BHVR-4060", "BHVR-4960", "BIOS-1040", "BIOS-1041", "BIOS-1050", "BIOS-1051", "BIOS-2080", "BIOS-3040", "BIOS-3090", "BIOS-4070", "BIOS-4960", "BIOS-5040", "BLTE-1020", "BLTE-2010", "BLTE-2050", "BLTE-3030", "BLTE-3060", "BLTE-4040", "CHMS-1030", "CHMS-1031", "CHMS-1040", "CHMS-1041", "CHMS-2050", "CHMS-3070", "CHMS-4960", "CMPS-1010", "CMPS-2030", "CMPS-3040", "CMPS-4090", "CMPS-5050", "ECOS-1010", "ECOS-1020", "ECOS-3030", "ECOS-3060", "ECOS-4960", "ENGN-1010", "ENGN-1011", "ENGN-2020", "ENGN-2040", "ENGN-3010", "ENGN-3050", "ENGN-3070", "ENGN-4090", "ENGN-4960", "ENTR-1010", "ENTR-2040", "ENTR-3010", "ENTR-3030", "ENTR-4050", "ENTR-4960", "ENTR-5010", "ERTH-1020", "ERTH-3060", "FNCE-2010", "FNCE-3020", "FNCE-3050", "FNCE-4080", "FNCE-5030", "GENL-1000", "LITS-1030", "LITS-2010", "LITS-2050", "LITS-3020", "LITS-3070", "LITS-4200", "LITS-4960", "LITS-5200", "LNGS-1060", "LNGS-1070", "LNGS-2060", "MRKT-3010", "MRKT-3040", "PHYX-1010", "PHYX-1011", "PHYX-2020", "PHYX-3010", "QUAN-1010", "QUAN-1040", "QUAN-2010", "QUAN-2020", "QUAN-2050", "QUAN-3050", "QUAN-4960", "RHET-1050", "RHET-2060", "RHET-3080", "RHET-5010", "SOCS-1010", "SOCS-2040", "SOCS-3060", "TCHG-2010", "TCHG-3020", "TCHG-3040", "TCHG-3070", "TCHG-4030", "TCHG-4960", "TCHG-5020", "TCHG-5060", "WRIT-1010", "WRIT-1020", "WRIT-2040", "WRIT-3010", "WRIT-3050", "WRIT-4090", "WRIT-4960", "BLTE-4960", "CMPS-3080", "MRKT-3070"], "dep": ["Behavioral Sciences", "Life \u0026 Earth Sciences", "Construction \u0026 Built Environment", "Physical Sciences", "Mathematics \u0026 Computing", "Finance \u0026 Economics", "Applied Engineering", "Enterprise \u0026 Markets", "Not stated", "Languages, Literatures \u0026 Cultures", "Writing \u0026 Rhetoric", "Teaching \u0026 Learning"], "lvl": ["Lower-division (1000-2000)", "Upper-division (3000-4000)", "Graduate (5000+)"], "mod": ["Face-to-face", "Hybrid", "Internet"], "ses": ["Full term (16 week)"], "typ": ["LEC", "LLB", "SEM", "PRA", "LAB"]}, "next": "Fall 2027", "rowFormat": ["t", "col", "dep", "crs", "typ", "mod", "cmp", "lvl", "ses", "enr", "cap", "room", "xl"], "rows": [[0, 0, 0, 0, 0, 0, 0, 0, 0, 52, 60, 80, 0], [0, 0, 0, 0, 0, 0, 1, 0, 0, 25, 60, 80, 0], [0, 0, 0, 0, 0, 1, 1, 0, 0, 32, 60, 60, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 42, 60, 60, 0], [0, 0, 0, 0, 0, 0, 1, 0, 0, 25, 60, 64, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 43, 60, 60, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 42, 60, 70, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 51, 60, 70, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 47, 60, 80, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 42, 60, 64, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 40, 60, 60, 0], [0, 0, 0, 0, 0, 2, 0, 0, 0, 25, 35, null, 0], [0, 0, 0, 0, 0, 2, 0, 0, 0, 25, 35, null, 0], [0, 0, 0, 0, 0, 2, 0, 0, 0, 24, 35, null, 0], [0, 0, 0, 0, 0, 2, 0, 0, 0, 24, 35, null, 0], [0, 0, 0, 0, 0, 2, 0, 0, 0, 26, 35, null, 0], [0, 0, 0, 0, 0, 2, 0, 0, 0, 27, 35, null, 0], [0, 0, 0, 0, 0, 2, 0, 0, 0, 24, 35, null, 0], [0, 0, 0, 1, 0, 0, 0, 0, 0, 32, 45, 45, 0], [0, 0, 0, 1, 0, 0, 1, 0, 0, 17, 45, 55, 0], [0, 0, 0, 1, 0, 1, 1, 0, 0, 12, 45, 45, 0], [0, 0, 0, 1, 0, 0, 0, 0, 0, 26, 45, 49, 0], [0, 0, 0, 1, 0, 0, 0, 0, 0, 30, 45, 55, 0], [0, 0, 0, 1, 0, 0, 0, 0, 0, 30, 45, 49, 0], [0, 0, 0, 1, 0, 0, 0, 0, 0, 34, 45, 55, 0], [0, 0, 0, 1, 0, 2, 0, 0, 0, 30, 35, null, 0], [0, 0, 0, 1, 0, 2, 0, 0, 0, 27, 35, null, 0], [0, 0, 0, 2, 1, 0, 0, 0, 0, 21, 30, 50, 0], [0, 0, 0, 2, 1, 0, 1, 0, 0, 17, 30, 30, 0], [0, 0, 0, 2, 1, 1, 1, 0, 0, 11, 30, 30, 0], [0, 0, 0, 2, 1, 0, 0, 0, 0, 20, 30, 34, 0], [0, 0, 0, 2, 1, 0, 0, 0, 0, 22, 30, 40, 0], [0, 0, 0, 2, 1, 2, 0, 0, 0, 27, 30, null, 0], [0, 0, 0, 2, 1, 2, 0, 0, 0, 28, 30, null, 0], [0, 0, 0, 3, 0, 0, 0, 1, 0, 18, 40, 40, 0], [0, 0, 0, 3, 0, 0, 1, 1, 0, 11, 40, 60, 0], [0, 0, 0, 3, 0, 1, 1, 1, 0, 8, 40, 40, 0], [0, 0, 0, 3, 0, 0, 0, 1, 0, 18, 40, 44, 0], [0, 0, 0, 3, 0, 2, 0, 1, 0, 22, 35, null, 0], [0, 0, 0, 3, 0, 2, 0, 1, 0, 21, 35, null, 0], [0, 0, 0, 4, 0, 0, 0, 1, 0, 28, 40, 50, 0], [0, 0, 0, 4, 0, 0, 1, 1, 0, 8, 40, 40, 0], [0, 0, 0, 4, 0, 1, 1, 1, 0, 4, 40, 40, 0], [0, 0, 0, 4, 0, 0, 0, 1, 0, 25, 40, 44, 0], [0, 0, 0, 4, 0, 2, 0, 1, 0, 17, 35, null, 0], [0, 0, 0, 4, 0, 2, 0, 1, 0, 17, 35, null, 0], [0, 0, 0, 5, 2, 0, 0, 1, 0, 17, 20, 24, 0], [0, 0, 0, 5, 2, 0, 1, 1, 0, 3, 20, 20, 0], [0, 0, 0, 5, 2, 1, 1, 1, 0, 2, 20, 20, 0], [0, 0, 0, 5, 2, 2, 0, 1, 0, 10, 20, null, 0], [0, 0, 0, 6, 3, 0, 0, 1, 0, 6, 10, 30, 0], [0, 1, 1, 7, 0, 0, 0, 0, 0, 62, 72, 72, 0], [0, 1, 1, 7, 0, 0, 0, 0, 0, 50, 72, 72, 0], [0, 1, 1, 7, 0, 0, 0, 0, 0, 61, 72, 72, 0], [0, 1, 1, 7, 0, 0, 0, 0, 0, 54, 72, 92, 0], [0, 1, 1, 7, 0, 0, 0, 0, 0, 53, 72, 72, 0], [0, 1, 1, 7, 0, 0, 0, 0, 0, 49, 72, 72, 0], [0, 1, 1, 7, 0, 0, 0, 0, 0, 59, 72, 92, 0], [0, 1, 1, 7, 0, 0, 0, 0, 0, 57, 72, 82, 0], [0, 1, 1, 7, 0, 2, 0, 0, 0, 18, 35, null, 0], [0, 1, 1, 8, 4, 0, 0, 0, 0, 17, 24, 24, 0], [0, 1, 1, 8, 4, 0, 0, 0, 0, 16, 24, 44, 0], [0, 1, 1, 8, 4, 0, 0, 0, 0, 21, 24, 24, 0], [0, 1, 1, 8, 4, 0, 0, 0, 0, 20, 24, 44, 0], [0, 1, 1, 8, 4, 0, 0, 0, 0, 19, 24, 44, 0], [0, 1, 1, 8, 4, 0, 0, 0, 0, 18, 24, 44, 0], [0, 1, 1, 8, 4, 0, 0, 0, 0, 19, 24, 44, 0], [0, 1, 1, 8, 4, 0, 0, 0, 0, 17, 24, 28, 0], [0, 1, 1, 8, 4, 0, 0, 0, 0, 19, 24, 34, 0], [0, 1, 1, 8, 4, 0, 0, 0, 0, 18, 24, 28, 0], [0, 1, 1, 8, 4, 0, 0, 0, 0, 18, 24, 34, 0], [0, 1, 1, 8, 4, 0, 0, 0, 0, 18, 24, 24, 0], [0, 1, 1, 8, 4, 0, 0, 0, 0, 20, 24, 44, 0], [0, 1, 1, 8, 4, 0, 0, 0, 0, 21, 24, 44, 0], [0, 1, 1, 8, 4, 0, 0, 0, 0, 18, 24, 24, 0], [0, 1, 1, 8, 4, 0, 0, 0, 0, 21, 24, 44, 0], [0, 1, 1, 8, 4, 0, 0, 0, 0, 21, 24, 44, 0], [0, 1, 1, 8, 4, 0, 0, 0, 0, 20, 24, 24, 0], [0, 1, 1, 8, 4, 0, 0, 0, 0, 19, 24, 24, 0], [0, 1, 1, 8, 4, 0, 0, 0, 0, 19, 24, 24, 0], [0, 1, 1, 8, 4, 0, 0, 0, 0, 18, 24, 28, 0], [0, 1, 1, 8, 4, 0, 0, 0, 0, 17, 24, 44, 0], [0, 1, 1, 8, 4, 0, 0, 0, 0, 20, 24, 44, 0], [0, 1, 1, 8, 4, 0, 0, 0, 0, 18, 24, 28, 0], [0, 1, 1, 8, 4, 0, 0, 0, 0, 20, 24, 44, 0], [0, 1, 1, 9, 0, 0, 0, 0, 0, 52, 72, 82, 0], [0, 1, 1, 9, 0, 0, 0, 0, 0, 52, 72, 72, 0], [0, 1, 1, 9, 0, 0, 0, 0, 0, 62, 72, 92, 0], [0, 1, 1, 9, 0, 0, 0, 0, 0, 62, 72, 92, 0], [0, 1, 1, 9, 0, 2, 0, 0, 0, 10, 35, null, 0], [0, 1, 1, 10, 4, 0, 0, 0, 0, 16, 24, 44, 0], [0, 1, 1, 10, 4, 0, 0, 0, 0, 18, 24, 44, 0], [0, 1, 1, 10, 4, 0, 0, 0, 0, 20, 24, 24, 0], [0, 1, 1, 10, 4, 0, 0, 0, 0, 19, 24, 28, 0], [0, 1, 1, 10, 4, 0, 0, 0, 0, 18, 24, 24, 0], [0, 1, 1, 10, 4, 0, 0, 0, 0, 16, 24, 44, 0], [0, 1, 1, 10, 4, 0, 0, 0, 0, 18, 24, 24, 0], [0, 1, 1, 10, 4, 0, 0, 0, 0, 18, 24, 28, 0], [0, 1, 1, 10, 4, 0, 0, 0, 0, 21, 24, 44, 0], [0, 1, 1, 10, 4, 0, 0, 0, 0, 18, 24, 28, 0], [0, 1, 1, 10, 4, 0, 0, 0, 0, 19, 24, 34, 0], [0, 1, 1, 10, 4, 0, 0, 0, 0, 20, 24, 24, 0], [0, 1, 1, 10, 4, 0, 0, 0, 0, 16, 24, 44, 0], [0, 1, 1, 10, 4, 0, 0, 0, 0, 18, 24, 24, 0], [0, 1, 1, 10, 4, 0, 0, 0, 0, 18, 24, 28, 0], [0, 1, 1, 10, 4, 0, 0, 0, 0, 17, 24, 44, 0], [0, 1, 1, 10, 4, 0, 0, 0, 0, 16, 24, 44, 0], [0, 1, 1, 11, 1, 0, 0, 0, 0, 36, 48, 52, 0], [0, 1, 1, 11, 1, 0, 0, 0, 0, 34, 48, 58, 0], [0, 1, 1, 11, 1, 0, 0, 0, 0, 34, 48, 48, 0], [0, 1, 1, 11, 1, 0, 0, 0, 0, 31, 48, 48, 0], [0, 1, 1, 11, 1, 0, 0, 0, 0, 29, 48, 48, 0], [0, 1, 1, 11, 1, 2, 0, 0, 0, 6, 35, null, 0], [0, 1, 1, 12, 1, 0, 0, 1, 0, 21, 30, 50, 0], [0, 1, 1, 12, 1, 0, 0, 1, 0, 21, 30, 50, 0], [0, 1, 1, 12, 1, 0, 0, 1, 0, 19, 30, 40, 0], [0, 1, 1, 12, 1, 2, 0, 1, 0, 3, 30, null, 0], [0, 1, 1, 13, 0, 0, 0, 1, 0, 22, 30, 30, 0], [0, 1, 1, 13, 0, 0, 0, 1, 0, 18, 30, 40, 0], [0, 1, 1, 13, 0, 0, 0, 1, 0, 22, 30, 30, 0], [0, 1, 1, 13, 0, 2, 0, 1, 0, 2, 30, null, 0], [0, 1, 1, 14, 2, 0, 0, 1, 0, 13, 20, 40, 0], [0, 1, 1, 14, 2, 0, 0, 1, 0, 13, 20, 20, 0], [0, 1, 1, 14, 2, 2, 0, 1, 0, 1, 20, null, 0], [0, 1, 1, 15, 3, 0, 0, 1, 0, 7, 10, 30, 0], [0, 1, 1, 16, 2, 0, 0, 2, 0, 14, 20, 20, 0], [0, 1, 1, 16, 2, 2, 0, 2, 0, 0, 20, null, 0], [0, 2, 2, 17, 0, 0, 0, 0, 0, 27, 35, 45, 0], [0, 2, 2, 17, 0, 0, 1, 0, 0, 18, 35, 39, 0], [0, 2, 2, 17, 0, 1, 1, 0, 0, 12, 35, 35, 0], [0, 2, 2, 17, 0, 0, 0, 0, 0, 32, 35, 39, 0], [0, 2, 2, 17, 0, 0, 0, 0, 0, 30, 35, 55, 0], [0, 2, 2, 17, 0, 0, 0, 0, 0, 31, 35, 45, 0], [0, 2, 2, 17, 0, 2, 0, 0, 0, 18, 35, null, 0], [0, 2, 2, 18, 1, 0, 0, 0, 0, 21, 30, 34, 0], [0, 2, 2, 18, 1, 0, 1, 0, 0, 12, 30, 34, 0], [0, 2, 2, 18, 1, 1, 1, 0, 0, 9, 30, 34, 0], [0, 2, 2, 18, 1, 0, 0, 0, 0, 19, 30, 30, 0], [0, 2, 2, 18, 1, 0, 0, 0, 0, 20, 30, 50, 0], [0, 2, 2, 18, 1, 0, 0, 0, 0, 19, 30, 50, 0], [0, 2, 2, 18, 1, 2, 0, 0, 0, 14, 30, null, 0], [0, 2, 2, 19, 0, 0, 0, 0, 0, 24, 30, 50, 0], [0, 2, 2, 19, 0, 0, 1, 0, 0, 8, 30, 30, 0], [0, 2, 2, 19, 0, 1, 1, 0, 0, 6, 30, 50, 0], [0, 2, 2, 19, 0, 0, 0, 0, 0, 28, 30, 30, 0], [0, 2, 2, 19, 0, 0, 0, 0, 0, 24, 30, 50, 0], [0, 2, 2, 19, 0, 2, 0, 0, 0, 9, 30, null, 0], [0, 2, 2, 20, 0, 0, 0, 1, 0, 27, 30, 50, 0], [0, 2, 2, 20, 0, 0, 1, 1, 0, 6, 30, 30, 0], [0, 2, 2, 20, 0, 1, 1, 1, 0, 4, 30, 40, 0], [0, 2, 2, 20, 0, 0, 0, 1, 0, 28, 30, 30, 0], [0, 2, 2, 20, 0, 2, 0, 1, 0, 6, 30, null, 0], [0, 2, 2, 21, 0, 0, 0, 1, 0, 25, 30, 50, 0], [0, 2, 2, 21, 0, 0, 1, 1, 0, 5, 30, 34, 0], [0, 2, 2, 21, 0, 1, 1, 1, 0, 4, 30, 30, 0], [0, 2, 2, 21, 0, 0, 0, 1, 0, 23, 30, 30, 0], [0, 2, 2, 21, 0, 2, 0, 1, 0, 6, 30, null, 0], [0, 2, 2, 22, 2, 0, 0, 1, 0, 14, 20, 20, 0], [0, 2, 2, 22, 2, 0, 1, 1, 0, 3, 20, 24, 0], [0, 2, 2, 22, 2, 1, 1, 1, 0, 2, 20, 30, 0], [0, 2, 2, 22, 2, 0, 0, 1, 0, 13, 20, 40, 0], [0, 2, 2, 22, 2, 2, 0, 1, 0, 2, 20, null, 0], [0, 1, 3, 23, 0, 0, 0, 0, 0, 62, 72, 76, 0], [0, 1, 3, 23, 0, 0, 0, 0, 0, 56, 72, 82, 0], [0, 1, 3, 23, 0, 0, 0, 0, 0, 52, 72, 82, 0], [0, 1, 3, 23, 0, 0, 0, 0, 0, 49, 72, 72, 0], [0, 1, 3, 23, 0, 0, 0, 0, 0, 56, 56, 82, 0], [0, 1, 3, 23, 0, 0, 0, 0, 0, 56, 72, 72, 0], [0, 1, 3, 23, 0, 0, 0, 0, 0, 62, 72, 72, 0], [0, 1, 3, 24, 4, 0, 0, 0, 0, 19, 24, 34, 0], [0, 1, 3, 24, 4, 0, 0, 0, 0, 23, 24, 44, 0], [0, 1, 3, 24, 4, 0, 0, 0, 0, 19, 24, 34, 0], [0, 1, 3, 24, 4, 0, 0, 0, 0, 19, 24, 28, 0], [0, 1, 3, 24, 4, 0, 0, 0, 0, 20, 24, 34, 0], [0, 1, 3, 24, 4, 0, 0, 0, 0, 22, 24, 28, 0], [0, 1, 3, 24, 4, 0, 0, 0, 0, 20, 24, 24, 0], [0, 1, 3, 24, 4, 0, 0, 0, 0, 18, 24, 24, 0], [0, 1, 3, 24, 4, 0, 0, 0, 0, 18, 24, 28, 0], [0, 1, 3, 24, 4, 0, 0, 0, 0, 23, 24, 44, 0], [0, 1, 3, 24, 4, 0, 0, 0, 0, 23, 24, 24, 0], [0, 1, 3, 24, 4, 0, 0, 0, 0, 22, 24, 24, 0], [0, 1, 3, 24, 4, 0, 0, 0, 0, 20, 24, 24, 0], [0, 1, 3, 24, 4, 0, 0, 0, 0, 18, 24, 34, 0], [0, 1, 3, 24, 4, 0, 0, 0, 0, 24, 24, 28, 0], [0, 1, 3, 24, 4, 0, 0, 0, 0, 20, 24, 44, 0], [0, 1, 3, 24, 4, 0, 0, 0, 0, 19, 24, 34, 0], [0, 1, 3, 24, 4, 0, 0, 0, 0, 22, 24, 34, 0], [0, 1, 3, 25, 0, 0, 0, 0, 0, 44, 72, 76, 0], [0, 1, 3, 25, 0, 0, 0, 0, 0, 52, 72, 82, 0], [0, 1, 3, 25, 0, 0, 0, 0, 0, 55, 72, 76, 0], [0, 1, 3, 25, 0, 0, 0, 0, 0, 48, 72, 92, 0], [0, 1, 3, 26, 4, 0, 0, 0, 0, 19, 24, 28, 0], [0, 1, 3, 26, 4, 0, 0, 0, 0, 21, 24, 28, 0], [0, 1, 3, 26, 4, 0, 0, 0, 0, 21, 24, 24, 0], [0, 1, 3, 26, 4, 0, 0, 0, 0, 20, 24, 24, 0], [0, 1, 3, 26, 4, 0, 0, 0, 0, 20, 24, 24, 0], [0, 1, 3, 26, 4, 0, 0, 0, 0, 23, 24, 24, 0], [0, 1, 3, 26, 4, 0, 0, 0, 0, 22, 24, 24, 0], [0, 1, 3, 26, 4, 0, 0, 0, 0, 22, 24, 24, 0], [0, 1, 3, 26, 4, 0, 0, 0, 0, 18, 24, 24, 0], [0, 1, 3, 26, 4, 0, 0, 0, 0, 22, 24, 34, 0], [0, 1, 3, 26, 4, 0, 0, 0, 0, 24, 24, 44, 0], [0, 1, 3, 26, 4, 0, 0, 0, 0, 20, 24, 24, 0], [0, 1, 3, 27, 1, 0, 0, 0, 0, 39, 48, 68, 0], [0, 1, 3, 27, 1, 0, 0, 0, 0, 39, 48, 58, 0], [0, 1, 3, 27, 1, 0, 0, 0, 0, 31, 48, 68, 0], [0, 1, 3, 27, 1, 0, 0, 0, 0, 38, 48, 48, 0], [0, 1, 3, 28, 1, 0, 0, 1, 0, 21, 24, 28, 0], [0, 1, 3, 28, 1, 0, 0, 1, 0, 19, 24, 24, 0], [0, 1, 3, 29, 3, 0, 0, 1, 0, 7, 10, 20, 0], [0, 1, 4, 30, 1, 0, 0, 0, 0, 28, 30, 34, 0], [0, 1, 4, 30, 1, 0, 1, 0, 0, 13, 30, 30, 0], [0, 1, 4, 30, 1, 1, 1, 0, 0, 21, 30, 40, 0], [0, 1, 4, 30, 1, 0, 0, 0, 0, 23, 30, 50, 0], [0, 1, 4, 30, 1, 0, 1, 0, 0, 14, 30, 34, 0], [0, 1, 4, 30, 1, 0, 0, 0, 0, 25, 30, 30, 0], [0, 1, 4, 30, 1, 0, 0, 0, 0, 28, 30, 40, 0], [0, 1, 4, 30, 1, 0, 0, 0, 0, 23, 30, 50, 0], [0, 1, 4, 30, 1, 0, 0, 0, 0, 29, 30, 34, 0], [0, 1, 4, 30, 1, 0, 0, 0, 0, 22, 30, 34, 0], [0, 1, 4, 30, 1, 0, 0, 0, 0, 29, 30, 30, 0], [0, 1, 4, 30, 1, 2, 0, 0, 0, 21, 30, null, 0], [0, 1, 4, 30, 1, 2, 0, 0, 0, 19, 30, null, 0], [0, 1, 4, 30, 1, 2, 0, 0, 0, 21, 30, null, 0], [0, 1, 4, 31, 0, 0, 0, 0, 0, 18, 30, 50, 0], [0, 1, 4, 31, 0, 0, 1, 0, 0, 19, 30, 50, 0], [0, 1, 4, 31, 0, 1, 1, 0, 0, 12, 30, 40, 0], [0, 1, 4, 31, 0, 0, 0, 0, 0, 22, 30, 30, 0], [0, 1, 4, 31, 0, 0, 0, 0, 0, 20, 30, 50, 0], [0, 1, 4, 31, 0, 0, 0, 0, 0, 19, 30, 30, 0], [0, 1, 4, 31, 0, 0, 0, 0, 0, 21, 30, 50, 0], [0, 1, 4, 31, 0, 2, 0, 0, 0, 18, 30, null, 0], [0, 1, 4, 32, 0, 0, 0, 1, 0, 23, 30, 50, 0], [0, 1, 4, 32, 0, 0, 1, 1, 0, 9, 30, 34, 0], [0, 1, 4, 32, 0, 1, 1, 1, 0, 6, 30, 30, 0], [0, 1, 4, 32, 0, 0, 0, 1, 0, 19, 30, 30, 0], [0, 1, 4, 32, 0, 0, 0, 1, 0, 20, 30, 34, 0], [0, 1, 4, 32, 0, 2, 0, 1, 0, 12, 30, null, 0], [0, 1, 4, 33, 2, 0, 0, 1, 0, 15, 20, 20, 0], [0, 1, 4, 33, 2, 0, 1, 1, 0, 3, 20, 20, 0], [0, 1, 4, 33, 2, 1, 1, 1, 0, 2, 20, 30, 0], [0, 1, 4, 33, 2, 0, 0, 1, 0, 12, 20, 24, 0], [0, 1, 4, 33, 2, 2, 0, 1, 0, 7, 20, null, 0], [0, 1, 4, 34, 0, 0, 0, 2, 0, 13, 25, 35, 0], [0, 1, 4, 34, 0, 0, 1, 2, 0, 2, 25, 29, 0], [0, 1, 4, 34, 0, 1, 1, 2, 0, 1, 25, 45, 0], [0, 1, 4, 34, 0, 2, 0, 2, 0, 3, 25, null, 0], [0, 3, 5, 35, 0, 0, 0, 0, 0, 37, 50, 50, 0], [0, 3, 5, 35, 0, 0, 1, 0, 0, 25, 50, 70, 0], [0, 3, 5, 35, 0, 1, 1, 0, 0, 19, 50, 54, 0], [0, 3, 5, 35, 0, 0, 0, 0, 0, 36, 50, 50, 0], [0, 3, 5, 35, 0, 0, 0, 0, 0, 43, 50, 70, 0], [0, 3, 5, 35, 0, 0, 0, 0, 0, 39, 50, 70, 0], [0, 3, 5, 35, 0, 0, 0, 0, 0, 38, 50, 50, 0], [0, 3, 5, 35, 0, 0, 0, 0, 0, 36, 50, 70, 0], [0, 3, 5, 35, 0, 0, 0, 0, 0, 38, 50, 60, 0], [0, 3, 5, 35, 0, 2, 0, 0, 0, 26, 35, null, 0], [0, 3, 5, 35, 0, 2, 0, 0, 0, 27, 35, null, 0], [0, 3, 5, 35, 0, 2, 0, 0, 0, 29, 35, null, 0], [0, 3, 5, 35, 0, 2, 0, 0, 0, 30, 35, null, 0], [0, 3, 5, 36, 0, 0, 0, 0, 0, 37, 50, 60, 0], [0, 3, 5, 36, 0, 0, 1, 0, 0, 28, 50, 60, 0], [0, 3, 5, 36, 0, 1, 1, 0, 0, 17, 50, 54, 0], [0, 3, 5, 36, 0, 0, 0, 0, 0, 38, 50, 50, 0], [0, 3, 5, 36, 0, 0, 0, 0, 0, 42, 50, 50, 0], [0, 3, 5, 36, 0, 0, 0, 0, 0, 39, 50, 50, 0], [0, 3, 5, 36, 0, 0, 0, 0, 0, 45, 50, 60, 0], [0, 3, 5, 36, 0, 2, 0, 0, 0, 23, 35, null, 0], [0, 3, 5, 36, 0, 2, 0, 0, 0, 23, 35, null, 0], [0, 3, 5, 36, 0, 2, 0, 0, 0, 23, 35, null, 0], [0, 3, 5, 36, 0, 2, 0, 0, 0, 22, 35, null, 0], [0, 3, 5, 37, 0, 0, 0, 1, 0, 20, 35, 39, 0], [0, 3, 5, 37, 0, 0, 1, 1, 0, 4, 35, 39, 0], [0, 3, 5, 37, 0, 1, 1, 1, 0, 3, 35, 55, 0], [0, 3, 5, 37, 0, 2, 0, 1, 0, 15, 35, null, 0], [0, 3, 5, 38, 0, 0, 0, 1, 0, 16, 35, 45, 0], [0, 3, 5, 38, 0, 0, 1, 1, 0, 3, 35, 55, 0], [0, 3, 5, 38, 0, 1, 1, 1, 0, 2, 35, 45, 0], [0, 3, 5, 38, 0, 0, 0, 1, 0, 14, 35, 39, 0], [0, 3, 5, 38, 0, 2, 0, 1, 0, 10, 35, null, 0], [0, 3, 5, 39, 3, 0, 0, 1, 0, 3, 10, 20, 0], [0, 3, 5, 39, 3, 0, 0, 1, 0, 8, 10, 10, 0], [0, 2, 6, 40, 0, 0, 0, 0, 0, 35, 40, 50, 0], [0, 2, 6, 40, 0, 0, 0, 0, 0, 33, 40, 40, 0], [0, 2, 6, 40, 0, 0, 0, 0, 0, 30, 40, 40, 0], [0, 2, 6, 40, 0, 0, 0, 0, 0, 34, 40, 44, 0], [0, 2, 6, 40, 0, 0, 0, 0, 0, 36, 40, 50, 0], [0, 2, 6, 40, 0, 0, 0, 0, 0, 34, 40, 40, 0], [0, 2, 6, 40, 0, 0, 0, 0, 0, 36, 40, 40, 0], [0, 2, 6, 40, 0, 0, 0, 0, 0, 34, 40, 50, 0], [0, 2, 6, 40, 0, 0, 0, 0, 0, 30, 40, 40, 0], [0, 2, 6, 41, 4, 0, 0, 0, 0, 19, 20, 30, 0], [0, 2, 6, 41, 4, 0, 0, 0, 0, 19, 20, 20, 0], [0, 2, 6, 41, 4, 0, 0, 0, 0, 16, 20, 20, 0], [0, 2, 6, 41, 4, 0, 0, 0, 0, 17, 20, 30, 0], [0, 2, 6, 41, 4, 0, 0, 0, 0, 18, 20, 24, 0], [0, 2, 6, 41, 4, 0, 0, 0, 0, 16, 20, 20, 0], [0, 2, 6, 41, 4, 0, 0, 0, 0, 17, 20, 24, 0], [0, 2, 6, 41, 4, 0, 0, 0, 0, 15, 20, 20, 0], [0, 2, 6, 41, 4, 0, 0, 0, 0, 19, 20, 20, 0], [0, 2, 6, 41, 4, 0, 0, 0, 0, 19, 20, 30, 0], [0, 2, 6, 41, 4, 0, 0, 0, 0, 18, 20, 20, 0], [0, 2, 6, 41, 4, 0, 0, 0, 0, 15, 20, 20, 0], [0, 2, 6, 41, 4, 0, 0, 0, 0, 17, 20, 30, 0], [0, 2, 6, 41, 4, 0, 0, 0, 0, 17, 20, 20, 0], [0, 2, 6, 41, 4, 0, 0, 0, 0, 17, 20, 30, 0], [0, 2, 6, 41, 4, 0, 0, 0, 0, 18, 20, 20, 0], [0, 2, 6, 42, 0, 0, 0, 0, 0, 37, 40, 60, 0], [0, 2, 6, 42, 0, 0, 0, 0, 0, 29, 40, 40, 0], [0, 2, 6, 42, 0, 0, 0, 0, 0, 28, 40, 50, 0], [0, 2, 6, 42, 0, 0, 0, 0, 0, 31, 40, 44, 0], [0, 2, 6, 42, 0, 0, 0, 0, 0, 30, 40, 44, 0], [0, 2, 6, 43, 1, 0, 0, 0, 0, 22, 32, 52, 0], [0, 2, 6, 43, 1, 0, 0, 0, 0, 27, 32, 32, 0], [0, 2, 6, 43, 1, 0, 0, 0, 0, 28, 32, 42, 0], [0, 2, 6, 43, 1, 0, 0, 0, 0, 25, 32, 36, 0], [0, 2, 6, 43, 1, 0, 0, 0, 0, 21, 32, 32, 0], [0, 2, 6, 44, 0, 0, 0, 1, 0, 24, 35, 55, 0], [0, 2, 6, 44, 0, 0, 0, 1, 0, 26, 35, 35, 0], [0, 2, 6, 44, 0, 0, 0, 1, 0, 26, 35, 39, 0], [0, 2, 6, 45, 1, 0, 0, 1, 0, 23, 28, 32, 0], [0, 2, 6, 45, 1, 0, 0, 1, 0, 21, 28, 28, 0], [0, 2, 6, 45, 1, 0, 0, 1, 0, 25, 28, 28, 0], [0, 2, 6, 46, 0, 0, 0, 1, 0, 26, 30, 34, 0], [0, 2, 6, 46, 0, 0, 0, 1, 0, 27, 30, 30, 0], [0, 2, 6, 47, 2, 0, 0, 1, 0, 15, 16, 36, 0], [0, 2, 6, 47, 2, 0, 0, 1, 0, 14, 16, 16, 0], [0, 2, 6, 47, 2, 0, 0, 1, 0, 12, 16, 16, 0], [0, 2, 6, 47, 2, 0, 0, 1, 0, 15, 16, 20, 0], [0, 2, 6, 48, 3, 0, 0, 1, 0, 5, 10, 10, 0], [0, 3, 7, 49, 0, 0, 0, 0, 0, 37, 45, 65, 0], [0, 3, 7, 49, 0, 0, 1, 0, 0, 27, 45, 49, 0], [0, 3, 7, 49, 0, 1, 1, 0, 0, 19, 45, 65, 0], [0, 3, 7, 49, 0, 0, 0, 0, 0, 35, 45, 45, 0], [0, 3, 7, 49, 0, 0, 0, 0, 0, 37, 45, 45, 0], [0, 3, 7, 49, 0, 0, 0, 0, 0, 40, 45, 55, 0], [0, 3, 7, 49, 0, 2, 0, 0, 0, 26, 35, null, 0], [0, 3, 7, 49, 0, 2, 0, 0, 0, 28, 35, null, 0], [0, 3, 7, 49, 0, 2, 0, 0, 0, 35, 35, null, 0], [0, 3, 7, 49, 0, 2, 0, 0, 0, 29, 35, null, 0], [0, 3, 7, 49, 0, 2, 0, 0, 0, 30, 35, null, 0], [0, 3, 7, 49, 0, 2, 0, 0, 0, 29, 35, null, 0], [0, 3, 7, 50, 0, 0, 0, 0, 0, 32, 45, 65, 0], [0, 3, 7, 50, 0, 0, 1, 0, 0, 26, 45, 55, 0], [0, 3, 7, 50, 0, 1, 1, 0, 0, 20, 45, 45, 0], [0, 3, 7, 50, 0, 0, 0, 0, 0, 27, 45, 49, 0], [0, 3, 7, 50, 0, 0, 0, 0, 0, 28, 45, 45, 0], [0, 3, 7, 50, 0, 2, 0, 0, 0, 23, 35, null, 0], [0, 3, 7, 50, 0, 2, 0, 0, 0, 27, 35, null, 0], [0, 3, 7, 50, 0, 2, 0, 0, 0, 28, 35, null, 0], [0, 3, 7, 50, 0, 2, 0, 0, 0, 25, 35, null, 0], [0, 3, 7, 50, 0, 2, 0, 0, 0, 24, 35, null, 0], [0, 3, 7, 51, 0, 0, 0, 1, 0, 31, 45, 65, 0], [0, 3, 7, 51, 0, 0, 1, 1, 0, 27, 45, 55, 0], [0, 3, 7, 51, 0, 1, 1, 1, 0, 20, 45, 45, 0], [0, 3, 7, 51, 0, 0, 0, 1, 0, 36, 45, 49, 0], [0, 3, 7, 51, 0, 0, 0, 1, 0, 32, 32, 65, 0], [0, 3, 7, 51, 0, 0, 0, 1, 0, 33, 45, 49, 0], [0, 3, 7, 51, 0, 2, 0, 1, 0, 23, 35, null, 0], [0, 3, 7, 51, 0, 2, 0, 1, 0, 27, 35, null, 0], [0, 3, 7, 51, 0, 2, 0, 1, 0, 27, 35, null, 0], [0, 3, 7, 51, 0, 2, 0, 1, 0, 25, 35, null, 0], [0, 3, 7, 51, 0, 2, 0, 1, 0, 27, 35, null, 0], [0, 3, 7, 52, 0, 0, 0, 1, 0, 26, 35, 55, 0], [0, 3, 7, 52, 0, 0, 1, 1, 0, 8, 35, 55, 0], [0, 3, 7, 52, 0, 1, 1, 1, 0, 5, 35, 35, 0], [0, 3, 7, 52, 0, 0, 0, 1, 0, 27, 35, 35, 0], [0, 3, 7, 52, 0, 2, 0, 1, 0, 18, 35, null, 0], [0, 3, 7, 52, 0, 2, 0, 1, 0, 16, 35, null, 0], [0, 3, 7, 53, 0, 0, 0, 1, 0, 31, 40, 50, 0], [0, 3, 7, 53, 0, 0, 1, 1, 0, 14, 40, 40, 0], [0, 3, 7, 53, 0, 1, 1, 1, 0, 10, 40, 40, 0], [0, 3, 7, 53, 0, 0, 0, 1, 0, 29, 40, 40, 0], [0, 3, 7, 53, 0, 0, 0, 1, 0, 36, 40, 50, 0], [0, 3, 7, 53, 0, 2, 0, 1, 0, 28, 35, null, 0], [0, 3, 7, 53, 0, 2, 0, 1, 0, 26, 35, null, 0], [0, 3, 7, 54, 3, 0, 0, 1, 0, 2, 10, 10, 0], [0, 3, 7, 55, 2, 0, 0, 2, 0, 16, 30, 34, 0], [0, 3, 7, 55, 2, 0, 1, 2, 0, 3, 30, 30, 0], [0, 3, 7, 55, 2, 1, 1, 2, 0, 2, 30, 40, 0], [0, 3, 7, 55, 2, 2, 0, 2, 0, 15, 30, null, 0], [0, 1, 1, 56, 0, 0, 0, 0, 0, 51, 60, 80, 0], [0, 1, 1, 56, 0, 0, 0, 0, 0, 46, 60, 80, 0], [0, 1, 1, 56, 0, 0, 0, 0, 0, 45, 60, 80, 0], [0, 1, 1, 56, 0, 0, 0, 0, 0, 53, 60, 70, 0], [0, 1, 1, 56, 0, 0, 0, 0, 0, 49, 60, 70, 0], [0, 1, 1, 56, 0, 2, 0, 0, 0, 8, 35, null, 0], [0, 1, 1, 57, 1, 0, 0, 1, 0, 27, 30, 40, 0], [0, 1, 1, 57, 1, 0, 0, 1, 0, 22, 30, 34, 0], [0, 1, 1, 57, 1, 2, 0, 1, 0, 2, 30, null, 0], [0, 3, 5, 58, 0, 0, 0, 0, 0, 38, 45, 49, 0], [0, 3, 5, 58, 0, 0, 1, 0, 0, 19, 45, 65, 0], [0, 3, 5, 58, 0, 1, 1, 0, 0, 14, 45, 45, 0], [0, 3, 5, 58, 0, 0, 0, 0, 0, 36, 45, 45, 0], [0, 3, 5, 58, 0, 0, 0, 0, 0, 38, 45, 49, 0], [0, 3, 5, 58, 0, 2, 0, 0, 0, 19, 35, null, 0], [0, 3, 5, 58, 0, 2, 0, 0, 0, 22, 35, null, 0], [0, 3, 5, 59, 0, 0, 0, 1, 0, 24, 40, 44, 0], [0, 3, 5, 59, 0, 0, 1, 1, 0, 11, 40, 44, 0], [0, 3, 5, 59, 0, 1, 1, 1, 0, 7, 40, 44, 0], [0, 3, 5, 59, 0, 0, 0, 1, 0, 27, 40, 50, 0], [0, 3, 5, 59, 0, 0, 0, 1, 0, 23, 40, 50, 0], [0, 3, 5, 59, 0, 2, 0, 1, 0, 18, 35, null, 0], [0, 3, 5, 59, 0, 2, 0, 1, 0, 18, 35, null, 0], [0, 3, 5, 60, 0, 0, 0, 1, 0, 14, 35, 55, 0], [0, 3, 5, 60, 0, 0, 1, 1, 0, 5, 35, 55, 0], [0, 3, 5, 60, 0, 1, 1, 1, 0, 3, 35, 35, 0], [0, 3, 5, 60, 0, 0, 0, 1, 0, 15, 35, 39, 0], [0, 3, 5, 60, 0, 2, 0, 1, 0, 19, 35, null, 0], [0, 3, 5, 61, 2, 0, 0, 1, 0, 14, 20, 40, 0], [0, 3, 5, 61, 2, 0, 1, 1, 0, 3, 20, 30, 0], [0, 3, 5, 61, 2, 1, 1, 1, 0, 1, 20, 20, 0], [0, 3, 5, 61, 2, 2, 0, 1, 0, 5, 20, null, 0], [0, 3, 5, 62, 0, 0, 0, 2, 0, 18, 30, 30, 0], [0, 3, 5, 62, 0, 0, 1, 2, 0, 2, 30, 30, 0], [0, 3, 5, 62, 0, 1, 1, 2, 0, 1, 30, 40, 0], [0, 3, 5, 62, 0, 2, 0, 2, 0, 7, 30, null, 0], [0, 4, 8, 63, 0, 0, 0, 0, 0, 40, 40, 40, 0], [0, 5, 9, 64, 0, 0, 0, 0, 0, 33, 35, 35, 0], [0, 5, 9, 64, 0, 0, 0, 0, 0, 34, 35, 39, 0], [0, 5, 9, 64, 0, 0, 0, 0, 0, 34, 35, 35, 0], [0, 5, 9, 64, 0, 0, 0, 0, 0, 27, 35, 55, 0], [0, 5, 9, 64, 0, 0, 0, 0, 0, 29, 35, 35, 0], [0, 5, 9, 64, 0, 0, 0, 0, 0, 28, 35, 39, 0], [0, 5, 9, 64, 0, 0, 0, 0, 0, 27, 35, 45, 0], [0, 5, 9, 64, 0, 2, 0, 0, 0, 23, 35, null, 0], [0, 5, 9, 64, 0, 2, 0, 0, 0, 21, 35, null, 0], [0, 5, 9, 65, 0, 0, 0, 0, 0, 31, 40, 40, 0], [0, 5, 9, 65, 0, 0, 0, 0, 0, 33, 40, 40, 0], [0, 5, 9, 65, 0, 0, 0, 0, 0, 34, 40, 40, 0], [0, 5, 9, 65, 0, 0, 0, 0, 0, 38, 40, 40, 0], [0, 5, 9, 65, 0, 0, 0, 0, 0, 30, 40, 50, 0], [0, 5, 9, 65, 0, 2, 0, 0, 0, 22, 35, null, 0], [0, 5, 9, 65, 0, 2, 0, 0, 0, 22, 35, null, 0], [0, 5, 9, 66, 0, 0, 0, 0, 0, 25, 40, 40, 0], [0, 5, 9, 66, 0, 0, 0, 0, 0, 29, 40, 40, 0], [0, 5, 9, 66, 0, 0, 0, 0, 0, 29, 40, 44, 0], [0, 5, 9, 66, 0, 0, 0, 0, 0, 29, 40, 40, 0], [0, 5, 9, 66, 0, 2, 0, 0, 0, 17, 35, null, 0], [0, 5, 9, 66, 0, 2, 0, 0, 0, 16, 35, null, 0], [0, 5, 9, 67, 0, 0, 0, 1, 0, 19, 30, 50, 0], [0, 5, 9, 67, 0, 0, 0, 1, 0, 17, 30, 34, 0], [0, 5, 9, 67, 0, 2, 0, 1, 0, 11, 30, null, 0], [0, 5, 9, 68, 0, 0, 0, 1, 0, 26, 30, 34, 0], [0, 5, 9, 68, 0, 2, 0, 1, 0, 5, 30, null, 0], [0, 5, 9, 69, 2, 0, 0, 1, 0, 15, 30, 30, 1], [0, 5, 9, 69, 2, 2, 0, 1, 0, 3, 30, null, 1], [0, 5, 9, 70, 3, 0, 0, 1, 0, 10, 10, 20, 0], [0, 5, 9, 70, 3, 0, 0, 1, 0, 10, 10, 30, 0], [0, 5, 9, 71, 2, 0, 0, 2, 0, 5, 5, 30, 1], [0, 5, 9, 71, 2, 2, 0, 2, 0, 1, 1, null, 1], [0, 5, 9, 72, 0, 0, 0, 0, 0, 24, 25, 29, 0], [0, 5, 9, 72, 0, 0, 0, 0, 0, 23, 25, 45, 0], [0, 5, 9, 72, 0, 0, 0, 0, 0, 20, 25, 25, 0], [0, 5, 9, 72, 0, 2, 0, 0, 0, 18, 25, null, 0], [0, 5, 9, 73, 0, 0, 0, 0, 0, 19, 25, 35, 0], [0, 5, 9, 73, 0, 0, 0, 0, 0, 20, 25, 29, 0], [0, 5, 9, 73, 0, 2, 0, 0, 0, 6, 25, null, 0], [0, 5, 9, 74, 0, 0, 0, 0, 0, 16, 25, 35, 0], [0, 5, 9, 74, 0, 0, 0, 0, 0, 14, 25, 29, 0], [0, 5, 9, 74, 0, 2, 0, 0, 0, 8, 25, null, 0], [0, 3, 7, 75, 0, 0, 0, 1, 0, 41, 45, 65, 0], [0, 3, 7, 75, 0, 0, 1, 1, 0, 25, 45, 45, 0], [0, 3, 7, 75, 0, 1, 1, 1, 0, 16, 45, 55, 0], [0, 3, 7, 75, 0, 0, 0, 1, 0, 40, 45, 49, 0], [0, 3, 7, 75, 0, 0, 0, 1, 0, 34, 45, 45, 0], [0, 3, 7, 75, 0, 0, 0, 1, 0, 31, 45, 45, 0], [0, 3, 7, 75, 0, 2, 0, 1, 0, 22, 35, null, 0], [0, 3, 7, 75, 0, 2, 0, 1, 0, 26, 35, null, 0], [0, 3, 7, 75, 0, 2, 0, 1, 0, 22, 35, null, 0], [0, 3, 7, 75, 0, 2, 0, 1, 0, 25, 35, null, 0], [0, 3, 7, 76, 0, 0, 0, 1, 0, 22, 35, 35, 0], [0, 3, 7, 76, 0, 0, 1, 1, 0, 7, 35, 55, 0], [0, 3, 7, 76, 0, 1, 1, 1, 0, 4, 35, 45, 0], [0, 3, 7, 76, 0, 0, 0, 1, 0, 18, 35, 55, 0], [0, 3, 7, 76, 0, 2, 0, 1, 0, 18, 35, null, 0], [0, 3, 7, 76, 0, 2, 0, 1, 0, 19, 35, null, 0], [0, 1, 3, 77, 0, 0, 0, 0, 0, 36, 60, 80, 0], [0, 1, 3, 77, 0, 0, 0, 0, 0, 46, 60, 80, 0], [0, 1, 3, 77, 0, 0, 0, 0, 0, 41, 60, 60, 0], [0, 1, 3, 77, 0, 0, 0, 0, 0, 44, 60, 64, 0], [0, 1, 3, 77, 0, 0, 0, 0, 0, 46, 60, 80, 0], [0, 1, 3, 77, 0, 0, 0, 0, 0, 40, 60, 70, 0], [0, 1, 3, 78, 4, 0, 0, 0, 0, 21, 24, 34, 0], [0, 1, 3, 78, 4, 0, 0, 0, 0, 18, 24, 24, 0], [0, 1, 3, 78, 4, 0, 0, 0, 0, 23, 24, 28, 0], [0, 1, 3, 78, 4, 0, 0, 0, 0, 22, 24, 34, 0], [0, 1, 3, 78, 4, 0, 0, 0, 0, 22, 24, 34, 0], [0, 1, 3, 78, 4, 0, 0, 0, 0, 21, 24, 44, 0], [0, 1, 3, 78, 4, 0, 0, 0, 0, 21, 24, 28, 0], [0, 1, 3, 78, 4, 0, 0, 0, 0, 19, 24, 44, 0], [0, 1, 3, 78, 4, 0, 0, 0, 0, 20, 24, 34, 0], [0, 1, 3, 78, 4, 0, 0, 0, 0, 17, 24, 24, 0], [0, 1, 3, 78, 4, 0, 0, 0, 0, 22, 24, 24, 0], [0, 1, 3, 79, 0, 0, 0, 0, 0, 43, 60, 70, 0], [0, 1, 3, 79, 0, 0, 0, 0, 0, 38, 60, 64, 0], [0, 1, 3, 79, 0, 0, 0, 0, 0, 47, 60, 64, 0], [0, 1, 3, 80, 0, 0, 0, 1, 0, 15, 30, 50, 0], [0, 1, 3, 80, 0, 0, 0, 1, 0, 14, 30, 40, 0], [0, 1, 4, 81, 0, 0, 0, 0, 0, 31, 40, 40, 0], [0, 1, 4, 81, 0, 0, 1, 0, 0, 19, 40, 40, 0], [0, 1, 4, 81, 0, 1, 1, 0, 0, 27, 40, 60, 0], [0, 1, 4, 81, 0, 0, 0, 0, 0, 35, 40, 60, 0], [0, 1, 4, 81, 0, 0, 1, 0, 0, 18, 40, 44, 0], [0, 1, 4, 81, 0, 0, 0, 0, 0, 38, 40, 40, 0], [0, 1, 4, 81, 0, 0, 0, 0, 0, 39, 40, 60, 0], [0, 1, 4, 81, 0, 0, 0, 0, 0, 34, 40, 44, 0], [0, 1, 4, 81, 0, 0, 0, 0, 0, 36, 40, 40, 0], [0, 1, 4, 81, 0, 0, 0, 0, 0, 39, 40, 44, 0], [0, 1, 4, 81, 0, 0, 0, 0, 0, 38, 40, 50, 0], [0, 1, 4, 81, 0, 0, 0, 0, 0, 30, 40, 50, 0], [0, 1, 4, 81, 0, 0, 0, 0, 0, 39, 40, 50, 0], [0, 1, 4, 81, 0, 0, 0, 0, 0, 32, 40, 44, 0], [0, 1, 4, 81, 0, 0, 0, 0, 0, 39, 40, 40, 0], [0, 1, 4, 81, 0, 2, 0, 0, 0, 24, 35, null, 0], [0, 1, 4, 81, 0, 2, 0, 0, 0, 27, 35, null, 0], [0, 1, 4, 81, 0, 2, 0, 0, 0, 32, 35, null, 0], [0, 1, 4, 82, 0, 0, 0, 0, 0, 34, 40, 40, 0], [0, 1, 4, 82, 0, 0, 1, 0, 0, 19, 40, 40, 0], [0, 1, 4, 82, 0, 1, 1, 0, 0, 24, 40, 60, 0], [0, 1, 4, 82, 0, 0, 0, 0, 0, 27, 40, 60, 0], [0, 1, 4, 82, 0, 0, 1, 0, 0, 19, 40, 40, 0], [0, 1, 4, 82, 0, 0, 0, 0, 0, 36, 40, 40, 0], [0, 1, 4, 82, 0, 0, 0, 0, 0, 31, 40, 50, 0], [0, 1, 4, 82, 0, 0, 0, 0, 0, 34, 40, 60, 0], [0, 1, 4, 82, 0, 0, 0, 0, 0, 35, 40, 40, 0], [0, 1, 4, 82, 0, 0, 0, 0, 0, 31, 40, 40, 0], [0, 1, 4, 82, 0, 0, 0, 0, 0, 31, 40, 40, 0], [0, 1, 4, 82, 0, 0, 0, 0, 0, 35, 40, 44, 0], [0, 1, 4, 82, 0, 0, 0, 0, 0, 29, 40, 40, 0], [0, 1, 4, 82, 0, 0, 0, 0, 0, 32, 40, 40, 0], [0, 1, 4, 82, 0, 2, 0, 0, 0, 25, 35, null, 0], [0, 1, 4, 82, 0, 2, 0, 0, 0, 25, 35, null, 0], [0, 1, 4, 83, 0, 0, 0, 0, 0, 28, 40, 50, 0], [0, 1, 4, 83, 0, 0, 1, 0, 0, 17, 40, 40, 0], [0, 1, 4, 83, 0, 1, 1, 0, 0, 12, 40, 40, 0], [0, 1, 4, 83, 0, 0, 0, 0, 0, 29, 40, 50, 0], [0, 1, 4, 83, 0, 0, 0, 0, 0, 36, 40, 44, 0], [0, 1, 4, 83, 0, 0, 0, 0, 0, 36, 40, 60, 0], [0, 1, 4, 83, 0, 0, 0, 0, 0, 36, 40, 60, 0], [0, 1, 4, 83, 0, 0, 0, 0, 0, 36, 40, 40, 0], [0, 1, 4, 83, 0, 2, 0, 0, 0, 14, 35, null, 0], [0, 1, 4, 83, 0, 2, 0, 0, 0, 17, 35, null, 0], [0, 1, 4, 84, 0, 0, 0, 0, 0, 26, 40, 50, 0], [0, 1, 4, 84, 0, 0, 1, 0, 0, 13, 40, 44, 0], [0, 1, 4, 84, 0, 1, 1, 0, 0, 8, 40, 60, 0], [0, 1, 4, 84, 0, 0, 0, 0, 0, 24, 40, 40, 0], [0, 1, 4, 84, 0, 0, 0, 0, 0, 23, 40, 44, 0], [0, 1, 4, 84, 0, 2, 0, 0, 0, 13, 35, null, 0], [0, 1, 4, 85, 0, 0, 0, 0, 0, 38, 45, 45, 0], [0, 1, 4, 85, 0, 0, 1, 0, 0, 35, 45, 65, 0], [0, 1, 4, 85, 0, 1, 1, 0, 0, 26, 45, 49, 0], [0, 1, 4, 85, 0, 0, 0, 0, 0, 41, 45, 45, 0], [0, 1, 4, 85, 0, 0, 0, 0, 0, 38, 45, 49, 0], [0, 1, 4, 85, 0, 0, 0, 0, 0, 38, 45, 45, 0], [0, 1, 4, 85, 0, 0, 0, 0, 0, 39, 39, 65, 0], [0, 1, 4, 85, 0, 2, 0, 0, 0, 23, 35, null, 0], [0, 1, 4, 85, 0, 2, 0, 0, 0, 19, 35, null, 0], [0, 1, 4, 86, 0, 0, 0, 1, 0, 17, 30, 50, 0], [0, 1, 4, 86, 0, 0, 1, 1, 0, 3, 30, 50, 0], [0, 1, 4, 86, 0, 1, 1, 1, 0, 2, 30, 30, 0], [0, 1, 4, 86, 0, 0, 0, 1, 0, 19, 30, 40, 0], [0, 1, 4, 86, 0, 2, 0, 1, 0, 9, 30, null, 0], [0, 1, 4, 87, 3, 0, 0, 1, 0, 5, 10, 20, 0], [0, 1, 4, 87, 3, 0, 0, 1, 0, 2, 10, 10, 0], [0, 5, 10, 88, 0, 0, 0, 0, 0, 21, 24, 44, 0], [0, 5, 10, 88, 0, 0, 1, 0, 0, 17, 24, 28, 0], [0, 5, 10, 88, 0, 1, 1, 0, 0, 16, 24, 44, 0], [0, 5, 10, 88, 0, 0, 0, 0, 0, 22, 24, 24, 0], [0, 5, 10, 88, 0, 0, 1, 0, 0, 17, 24, 24, 0], [0, 5, 10, 88, 0, 1, 1, 0, 0, 13, 24, 24, 0], [0, 5, 10, 88, 0, 0, 0, 0, 0, 18, 24, 24, 0], [0, 5, 10, 88, 0, 0, 1, 0, 0, 16, 24, 24, 0], [0, 5, 10, 88, 0, 0, 0, 0, 0, 19, 24, 44, 0], [0, 5, 10, 88, 0, 0, 0, 0, 0, 19, 24, 44, 0], [0, 5, 10, 88, 0, 0, 0, 0, 0, 17, 24, 24, 0], [0, 5, 10, 88, 0, 0, 0, 0, 0, 17, 24, 34, 0], [0, 5, 10, 88, 0, 0, 0, 0, 0, 16, 24, 34, 0], [0, 5, 10, 88, 0, 0, 0, 0, 0, 18, 24, 28, 0], [0, 5, 10, 88, 0, 0, 0, 0, 0, 19, 24, 28, 0], [0, 5, 10, 88, 0, 0, 0, 0, 0, 19, 24, 24, 0], [0, 5, 10, 88, 0, 2, 0, 0, 0, 22, 24, null, 0], [0, 5, 10, 88, 0, 2, 0, 0, 0, 20, 24, null, 0], [0, 5, 10, 88, 0, 2, 0, 0, 0, 17, 24, null, 0], [0, 5, 10, 88, 0, 2, 0, 0, 0, 19, 24, null, 0], [0, 5, 10, 88, 0, 2, 0, 0, 0, 20, 24, null, 0], [0, 5, 10, 88, 0, 2, 0, 0, 0, 19, 24, null, 0], [0, 5, 10, 89, 0, 0, 0, 0, 0, 27, 30, 30, 0], [0, 5, 10, 89, 0, 0, 1, 0, 0, 11, 11, 40, 0], [0, 5, 10, 89, 0, 1, 1, 0, 0, 8, 30, 40, 0], [0, 5, 10, 89, 0, 0, 0, 0, 0, 27, 30, 50, 0], [0, 5, 10, 89, 0, 0, 0, 0, 0, 25, 30, 30, 0], [0, 5, 10, 89, 0, 2, 0, 0, 0, 14, 30, null, 0], [0, 5, 10, 89, 0, 2, 0, 0, 0, 15, 30, null, 0], [0, 5, 10, 90, 0, 0, 0, 1, 0, 21, 25, 35, 0], [0, 5, 10, 90, 0, 0, 1, 1, 0, 4, 25, 25, 0], [0, 5, 10, 90, 0, 1, 1, 1, 0, 2, 25, 25, 0], [0, 5, 10, 90, 0, 2, 0, 1, 0, 13, 25, null, 0], [0, 5, 10, 91, 2, 0, 0, 2, 0, 6, 15, 15, 0], [0, 5, 10, 91, 2, 0, 1, 2, 0, 1, 15, 25, 0], [0, 5, 10, 91, 2, 1, 1, 2, 0, 1, 15, 25, 0], [0, 5, 10, 91, 2, 2, 0, 2, 0, 3, 15, null, 0], [0, 0, 0, 92, 0, 0, 0, 0, 0, 37, 50, 50, 0], [0, 0, 0, 92, 0, 0, 1, 0, 0, 26, 50, 50, 0], [0, 0, 0, 92, 0, 1, 1, 0, 0, 16, 50, 50, 0], [0, 0, 0, 92, 0, 0, 0, 0, 0, 36, 50, 54, 0], [0, 0, 0, 92, 0, 0, 0, 0, 0, 37, 50, 50, 0], [0, 0, 0, 92, 0, 0, 0, 0, 0, 30, 50, 60, 0], [0, 0, 0, 92, 0, 0, 0, 0, 0, 33, 50, 50, 0], [0, 0, 0, 92, 0, 2, 0, 0, 0, 33, 35, null, 0], [0, 0, 0, 92, 0, 2, 0, 0, 0, 27, 35, null, 0], [0, 0, 0, 92, 0, 2, 0, 0, 0, 29, 35, null, 0], [0, 0, 0, 92, 0, 2, 0, 0, 0, 30, 35, null, 0], [0, 0, 0, 92, 0, 2, 0, 0, 0, 31, 35, null, 0], [0, 0, 0, 93, 0, 0, 0, 0, 0, 32, 40, 40, 0], [0, 0, 0, 93, 0, 0, 1, 0, 0, 14, 14, 44, 0], [0, 0, 0, 93, 0, 1, 1, 0, 0, 9, 40, 50, 0], [0, 0, 0, 93, 0, 0, 0, 0, 0, 39, 40, 40, 0], [0, 0, 0, 93, 0, 2, 0, 0, 0, 15, 35, null, 0], [0, 0, 0, 93, 0, 2, 0, 0, 0, 19, 35, null, 0], [0, 0, 0, 94, 0, 0, 0, 1, 0, 17, 35, 35, 0], [0, 0, 0, 94, 0, 0, 1, 1, 0, 7, 35, 45, 0], [0, 0, 0, 94, 0, 1, 1, 1, 0, 4, 35, 45, 0], [0, 0, 0, 94, 0, 0, 0, 1, 0, 19, 35, 45, 0], [0, 0, 0, 94, 0, 2, 0, 1, 0, 30, 35, null, 0], [0, 0, 11, 95, 0, 0, 0, 0, 0, 28, 30, 50, 0], [0, 0, 11, 95, 0, 0, 1, 0, 0, 15, 30, 50, 0], [0, 0, 11, 95, 0, 1, 1, 0, 0, 9, 30, 50, 0], [0, 0, 11, 95, 0, 0, 0, 0, 0, 22, 30, 30, 0], [0, 0, 11, 95, 0, 0, 0, 0, 0, 24, 30, 40, 0], [0, 0, 11, 95, 0, 2, 0, 0, 0, 21, 30, null, 0], [0, 0, 11, 95, 0, 2, 0, 0, 0, 21, 30, null, 0], [0, 0, 11, 95, 0, 2, 0, 0, 0, 20, 30, null, 0], [0, 0, 11, 96, 0, 0, 0, 1, 0, 19, 30, 40, 0], [0, 0, 11, 96, 0, 0, 1, 1, 0, 10, 30, 50, 0], [0, 0, 11, 96, 0, 1, 1, 1, 0, 7, 30, 30, 0], [0, 0, 11, 96, 0, 0, 0, 1, 0, 18, 30, 34, 0], [0, 0, 11, 96, 0, 0, 0, 1, 0, 17, 30, 50, 0], [0, 0, 11, 96, 0, 2, 0, 1, 0, 23, 30, null, 0], [0, 0, 11, 96, 0, 2, 0, 1, 0, 23, 30, null, 0], [0, 0, 11, 97, 0, 0, 0, 1, 0, 20, 30, 30, 0], [0, 0, 11, 97, 0, 0, 1, 1, 0, 11, 30, 50, 0], [0, 0, 11, 97, 0, 1, 1, 1, 0, 6, 30, 30, 0], [0, 0, 11, 97, 0, 2, 0, 1, 0, 25, 30, null, 0], [0, 0, 11, 97, 0, 2, 0, 1, 0, 27, 30, null, 0], [0, 0, 11, 98, 0, 0, 0, 1, 0, 19, 30, 30, 0], [0, 0, 11, 98, 0, 0, 1, 1, 0, 11, 30, 30, 0], [0, 0, 11, 98, 0, 1, 1, 1, 0, 7, 30, 40, 0], [0, 0, 11, 98, 0, 0, 0, 1, 0, 18, 30, 30, 0], [0, 0, 11, 98, 0, 2, 0, 1, 0, 18, 30, null, 0], [0, 0, 11, 98, 0, 2, 0, 1, 0, 17, 30, null, 0], [0, 0, 11, 99, 2, 0, 0, 1, 0, 19, 25, 45, 0], [0, 0, 11, 99, 2, 0, 1, 1, 0, 8, 25, 25, 0], [0, 0, 11, 99, 2, 1, 1, 1, 0, 5, 25, 29, 0], [0, 0, 11, 99, 2, 2, 0, 1, 0, 22, 25, null, 0], [0, 0, 11, 99, 2, 2, 0, 1, 0, 23, 25, null, 0], [0, 0, 11, 100, 3, 0, 0, 1, 0, 7, 10, 20, 0], [0, 0, 11, 101, 0, 0, 0, 2, 0, 12, 25, 35, 0], [0, 0, 11, 101, 0, 0, 1, 2, 0, 4, 25, 45, 0], [0, 0, 11, 101, 0, 1, 1, 2, 0, 2, 25, 25, 0], [0, 0, 11, 101, 0, 0, 0, 2, 0, 13, 25, 35, 0], [0, 0, 11, 101, 0, 2, 0, 2, 0, 18, 25, null, 0], [0, 0, 11, 102, 0, 0, 0, 2, 0, 17, 25, 29, 0], [0, 0, 11, 102, 0, 0, 1, 2, 0, 3, 25, 35, 0], [0, 0, 11, 102, 0, 1, 1, 2, 0, 2, 25, 35, 0], [0, 0, 11, 102, 0, 2, 0, 2, 0, 12, 25, null, 0], [0, 5, 10, 103, 0, 0, 0, 0, 0, 16, 24, 28, 0], [0, 5, 10, 103, 0, 0, 1, 0, 0, 17, 24, 44, 0], [0, 5, 10, 103, 0, 1, 1, 0, 0, 20, 24, 28, 0], [0, 5, 10, 103, 0, 0, 0, 0, 0, 20, 24, 34, 0], [0, 5, 10, 103, 0, 0, 1, 0, 0, 19, 24, 44, 0], [0, 5, 10, 103, 0, 1, 1, 0, 0, 17, 24, 34, 0], [0, 5, 10, 103, 0, 0, 0, 0, 0, 21, 24, 44, 0], [0, 5, 10, 103, 0, 0, 1, 0, 0, 19, 24, 24, 0], [0, 5, 10, 103, 0, 0, 0, 0, 0, 21, 24, 24, 0], [0, 5, 10, 103, 0, 0, 0, 0, 0, 19, 24, 44, 0], [0, 5, 10, 103, 0, 0, 0, 0, 0, 19, 24, 24, 0], [0, 5, 10, 103, 0, 0, 0, 0, 0, 17, 24, 24, 0], [0, 5, 10, 103, 0, 0, 0, 0, 0, 22, 22, 44, 0], [0, 5, 10, 103, 0, 0, 0, 0, 0, 20, 24, 24, 0], [0, 5, 10, 103, 0, 0, 0, 0, 0, 20, 24, 24, 0], [0, 5, 10, 103, 0, 0, 0, 0, 0, 17, 24, 24, 0], [0, 5, 10, 103, 0, 0, 0, 0, 0, 17, 24, 34, 0], [0, 5, 10, 103, 0, 0, 0, 0, 0, 22, 24, 24, 0], [0, 5, 10, 103, 0, 0, 0, 0, 0, 16, 24, 28, 0], [0, 5, 10, 103, 0, 0, 0, 0, 0, 20, 24, 28, 0], [0, 5, 10, 103, 0, 0, 0, 0, 0, 17, 24, 34, 0], [0, 5, 10, 103, 0, 0, 0, 0, 0, 19, 24, 34, 0], [0, 5, 10, 103, 0, 0, 0, 0, 0, 20, 24, 34, 0], [0, 5, 10, 103, 0, 0, 0, 0, 0, 17, 24, 34, 0], [0, 5, 10, 103, 0, 0, 0, 0, 0, 19, 24, 28, 0], [0, 5, 10, 103, 0, 0, 0, 0, 0, 19, 24, 28, 0], [0, 5, 10, 103, 0, 2, 0, 0, 0, 23, 24, null, 0], [0, 5, 10, 103, 0, 2, 0, 0, 0, 19, 24, null, 0], [0, 5, 10, 103, 0, 2, 0, 0, 0, 21, 24, null, 0], [0, 5, 10, 103, 0, 2, 0, 0, 0, 19, 24, null, 0], [0, 5, 10, 103, 0, 2, 0, 0, 0, 21, 24, null, 0], [0, 5, 10, 103, 0, 2, 0, 0, 0, 22, 24, null, 0], [0, 5, 10, 103, 0, 2, 0, 0, 0, 23, 24, null, 0], [0, 5, 10, 103, 0, 2, 0, 0, 0, 22, 24, null, 0], [0, 5, 10, 103, 0, 2, 0, 0, 0, 20, 24, null, 0], [0, 5, 10, 104, 0, 0, 0, 0, 0, 19, 24, 24, 0], [0, 5, 10, 104, 0, 0, 1, 0, 0, 21, 24, 28, 0], [0, 5, 10, 104, 0, 1, 1, 0, 0, 14, 24, 24, 0], [0, 5, 10, 104, 0, 0, 0, 0, 0, 21, 24, 44, 0], [0, 5, 10, 104, 0, 0, 1, 0, 0, 20, 24, 34, 0], [0, 5, 10, 104, 0, 1, 1, 0, 0, 14, 24, 44, 0], [0, 5, 10, 104, 0, 0, 0, 0, 0, 21, 24, 24, 0], [0, 5, 10, 104, 0, 0, 1, 0, 0, 24, 24, 28, 0], [0, 5, 10, 104, 0, 1, 1, 0, 0, 15, 24, 34, 0], [0, 5, 10, 104, 0, 0, 0, 0, 0, 21, 24, 34, 0], [0, 5, 10, 104, 0, 0, 0, 0, 0, 19, 24, 34, 0], [0, 5, 10, 104, 0, 0, 0, 0, 0, 19, 24, 34, 0], [0, 5, 10, 104, 0, 0, 0, 0, 0, 23, 24, 24, 0], [0, 5, 10, 104, 0, 0, 0, 0, 0, 22, 24, 34, 0], [0, 5, 10, 104, 0, 0, 0, 0, 0, 22, 24, 34, 0], [0, 5, 10, 104, 0, 0, 0, 0, 0, 21, 24, 24, 0], [0, 5, 10, 104, 0, 0, 0, 0, 0, 23, 24, 34, 0], [0, 5, 10, 104, 0, 0, 0, 0, 0, 22, 24, 24, 0], [0, 5, 10, 104, 0, 0, 0, 0, 0, 18, 24, 44, 0], [0, 5, 10, 104, 0, 0, 0, 0, 0, 24, 24, 24, 0], [0, 5, 10, 104, 0, 0, 0, 0, 0, 22, 24, 34, 0], [0, 5, 10, 104, 0, 0, 0, 0, 0, 20, 24, 34, 0], [0, 5, 10, 104, 0, 0, 0, 0, 0, 22, 24, 28, 0], [0, 5, 10, 104, 0, 2, 0, 0, 0, 21, 24, null, 0], [0, 5, 10, 104, 0, 2, 0, 0, 0, 21, 24, null, 0], [0, 5, 10, 104, 0, 2, 0, 0, 0, 17, 24, null, 0], [0, 5, 10, 104, 0, 2, 0, 0, 0, 21, 24, null, 0], [0, 5, 10, 104, 0, 2, 0, 0, 0, 17, 24, null, 0], [0, 5, 10, 104, 0, 2, 0, 0, 0, 19, 24, null, 0], [0, 5, 10, 104, 0, 2, 0, 0, 0, 20, 24, null, 0], [0, 5, 10, 104, 0, 2, 0, 0, 0, 22, 24, null, 0], [0, 5, 10, 105, 0, 0, 0, 0, 0, 21, 25, 45, 0], [0, 5, 10, 105, 0, 0, 1, 0, 0, 19, 25, 35, 0], [0, 5, 10, 105, 0, 1, 1, 0, 0, 13, 25, 29, 0], [0, 5, 10, 105, 0, 0, 0, 0, 0, 21, 25, 45, 0], [0, 5, 10, 105, 0, 0, 0, 0, 0, 23, 25, 35, 0], [0, 5, 10, 105, 0, 0, 0, 0, 0, 23, 25, 45, 0], [0, 5, 10, 105, 0, 0, 0, 0, 0, 25, 25, 25, 0], [0, 5, 10, 105, 0, 2, 0, 0, 0, 18, 25, null, 0], [0, 5, 10, 105, 0, 2, 0, 0, 0, 22, 25, null, 0], [0, 5, 10, 106, 0, 0, 0, 1, 0, 14, 22, 42, 0], [0, 5, 10, 106, 0, 0, 1, 1, 0, 6, 22, 22, 0], [0, 5, 10, 106, 0, 1, 1, 1, 0, 3, 22, 26, 0], [0, 5, 10, 106, 0, 0, 0, 1, 0, 14, 22, 22, 0], [0, 5, 10, 106, 0, 0, 0, 1, 0, 16, 22, 22, 0], [0, 5, 10, 106, 0, 2, 0, 1, 0, 16, 22, null, 0], [0, 5, 10, 107, 0, 0, 0, 1, 0, 15, 20, 20, 0], [0, 5, 10, 107, 0, 0, 1, 1, 0, 4, 20, 30, 0], [0, 5, 10, 107, 0, 1, 1, 1, 0, 2, 20, 30, 0], [0, 5, 10, 107, 0, 0, 0, 1, 0, 15, 20, 24, 0], [0, 5, 10, 107, 0, 2, 0, 1, 0, 12, 20, null, 0], [0, 5, 10, 108, 2, 0, 0, 1, 0, 11, 15, 15, 0], [0, 5, 10, 108, 2, 0, 1, 1, 0, 2, 15, 25, 0], [0, 5, 10, 108, 2, 1, 1, 1, 0, 1, 15, 25, 0], [0, 5, 10, 108, 2, 2, 0, 1, 0, 6, 15, null, 0], [0, 5, 10, 109, 3, 0, 0, 1, 0, 2, 10, 10, 0], [1, 0, 0, 0, 0, 0, 0, 0, 0, 55, 60, 80, 0], [1, 0, 0, 0, 0, 0, 1, 0, 0, 28, 60, 80, 0], [1, 0, 0, 0, 0, 1, 1, 0, 0, 38, 60, 80, 0], [1, 0, 0, 0, 0, 0, 0, 0, 0, 45, 60, 70, 0], [1, 0, 0, 0, 0, 0, 1, 0, 0, 23, 60, 80, 0], [1, 0, 0, 0, 0, 0, 0, 0, 0, 50, 60, 80, 0], [1, 0, 0, 0, 0, 0, 0, 0, 0, 56, 60, 60, 0], [1, 0, 0, 0, 0, 0, 0, 0, 0, 55, 60, 80, 0], [1, 0, 0, 0, 0, 0, 0, 0, 0, 53, 60, 60, 0], [1, 0, 0, 0, 0, 0, 0, 0, 0, 55, 60, 70, 0], [1, 0, 0, 0, 0, 2, 0, 0, 0, 31, 35, null, 0], [1, 0, 0, 0, 0, 2, 0, 0, 0, 34, 35, null, 0], [1, 0, 0, 0, 0, 2, 0, 0, 0, 34, 35, null, 0], [1, 0, 0, 0, 0, 2, 0, 0, 0, 33, 35, null, 0], [1, 0, 0, 0, 0, 2, 0, 0, 0, 35, 35, null, 0], [1, 0, 0, 0, 0, 2, 0, 0, 0, 28, 35, null, 0], [1, 0, 0, 1, 0, 0, 0, 0, 0, 34, 45, 45, 0], [1, 0, 0, 1, 0, 0, 1, 0, 0, 21, 45, 49, 0], [1, 0, 0, 1, 0, 1, 1, 0, 0, 12, 45, 65, 0], [1, 0, 0, 1, 0, 0, 0, 0, 0, 28, 45, 55, 0], [1, 0, 0, 1, 0, 0, 0, 0, 0, 33, 45, 45, 0], [1, 0, 0, 1, 0, 0, 0, 0, 0, 28, 45, 65, 0], [1, 0, 0, 1, 0, 0, 0, 0, 0, 31, 45, 49, 0], [1, 0, 0, 1, 0, 2, 0, 0, 0, 21, 35, null, 0], [1, 0, 0, 1, 0, 2, 0, 0, 0, 20, 35, null, 0], [1, 0, 0, 1, 0, 2, 0, 0, 0, 23, 35, null, 0], [1, 0, 0, 2, 1, 0, 0, 0, 0, 27, 30, 50, 0], [1, 0, 0, 2, 1, 0, 1, 0, 0, 18, 30, 34, 0], [1, 0, 0, 2, 1, 1, 1, 0, 0, 10, 30, 30, 0], [1, 0, 0, 2, 1, 0, 0, 0, 0, 24, 30, 30, 0], [1, 0, 0, 2, 1, 0, 0, 0, 0, 24, 30, 50, 0], [1, 0, 0, 2, 1, 2, 0, 0, 0, 16, 30, null, 0], [1, 0, 0, 2, 1, 2, 0, 0, 0, 17, 30, null, 0], [1, 0, 0, 2, 1, 2, 0, 0, 0, 19, 30, null, 0], [1, 0, 0, 3, 0, 0, 0, 1, 0, 22, 40, 40, 0], [1, 0, 0, 3, 0, 0, 1, 1, 0, 10, 40, 40, 0], [1, 0, 0, 3, 0, 1, 1, 1, 0, 7, 40, 40, 0], [1, 0, 0, 3, 0, 0, 0, 1, 0, 18, 40, 44, 0], [1, 0, 0, 3, 0, 2, 0, 1, 0, 22, 35, null, 0], [1, 0, 0, 3, 0, 2, 0, 1, 0, 23, 35, null, 0], [1, 0, 0, 4, 0, 0, 0, 1, 0, 31, 40, 40, 0], [1, 0, 0, 4, 0, 0, 1, 1, 0, 9, 40, 50, 0], [1, 0, 0, 4, 0, 1, 1, 1, 0, 5, 40, 50, 0], [1, 0, 0, 4, 0, 0, 0, 1, 0, 30, 40, 40, 0], [1, 0, 0, 4, 0, 2, 0, 1, 0, 22, 35, null, 0], [1, 0, 0, 4, 0, 2, 0, 1, 0, 19, 35, null, 0], [1, 0, 0, 5, 2, 0, 0, 1, 0, 16, 20, 30, 0], [1, 0, 0, 5, 2, 0, 1, 1, 0, 2, 20, 20, 0], [1, 0, 0, 5, 2, 1, 1, 1, 0, 2, 20, 20, 0], [1, 0, 0, 5, 2, 2, 0, 1, 0, 12, 20, null, 0], [1, 1, 1, 7, 0, 0, 0, 0, 0, 51, 72, 92, 0], [1, 1, 1, 7, 0, 0, 0, 0, 0, 55, 72, 92, 0], [1, 1, 1, 7, 0, 0, 0, 0, 0, 58, 72, 82, 0], [1, 1, 1, 7, 0, 0, 0, 0, 0, 59, 72, 72, 0], [1, 1, 1, 7, 0, 0, 0, 0, 0, 54, 72, 72, 0], [1, 1, 1, 7, 0, 0, 0, 0, 0, 53, 72, 72, 0], [1, 1, 1, 7, 0, 0, 0, 0, 0, 60, 72, 76, 0], [1, 1, 1, 7, 0, 0, 0, 0, 0, 48, 72, 92, 0], [1, 1, 1, 7, 0, 2, 0, 0, 0, 22, 35, null, 0], [1, 1, 1, 8, 4, 0, 0, 0, 0, 21, 24, 24, 0], [1, 1, 1, 8, 4, 0, 0, 0, 0, 21, 24, 24, 0], [1, 1, 1, 8, 4, 0, 0, 0, 0, 22, 24, 28, 0], [1, 1, 1, 8, 4, 0, 0, 0, 0, 18, 24, 28, 0], [1, 1, 1, 8, 4, 0, 0, 0, 0, 17, 24, 24, 0], [1, 1, 1, 8, 4, 0, 0, 0, 0, 22, 24, 44, 0], [1, 1, 1, 8, 4, 0, 0, 0, 0, 22, 24, 28, 0], [1, 1, 1, 8, 4, 0, 0, 0, 0, 23, 24, 24, 0], [1, 1, 1, 8, 4, 0, 0, 0, 0, 19, 24, 24, 0], [1, 1, 1, 8, 4, 0, 0, 0, 0, 22, 24, 24, 0], [1, 1, 1, 8, 4, 0, 0, 0, 0, 17, 24, 28, 0], [1, 1, 1, 8, 4, 0, 0, 0, 0, 19, 24, 24, 0], [1, 1, 1, 8, 4, 0, 0, 0, 0, 19, 24, 34, 0], [1, 1, 1, 8, 4, 0, 0, 0, 0, 18, 24, 44, 0], [1, 1, 1, 8, 4, 0, 0, 0, 0, 19, 24, 24, 0], [1, 1, 1, 8, 4, 0, 0, 0, 0, 22, 24, 28, 0], [1, 1, 1, 8, 4, 0, 0, 0, 0, 21, 24, 44, 0], [1, 1, 1, 8, 4, 0, 0, 0, 0, 18, 24, 24, 0], [1, 1, 1, 8, 4, 0, 0, 0, 0, 17, 24, 34, 0], [1, 1, 1, 8, 4, 0, 0, 0, 0, 23, 24, 24, 0], [1, 1, 1, 8, 4, 0, 0, 0, 0, 22, 24, 44, 0], [1, 1, 1, 8, 4, 0, 0, 0, 0, 18, 24, 24, 0], [1, 1, 1, 9, 0, 0, 0, 0, 0, 63, 72, 76, 0], [1, 1, 1, 9, 0, 0, 0, 0, 0, 53, 72, 72, 0], [1, 1, 1, 9, 0, 0, 0, 0, 0, 50, 72, 82, 0], [1, 1, 1, 9, 0, 0, 0, 0, 0, 63, 72, 76, 0], [1, 1, 1, 9, 0, 2, 0, 0, 0, 10, 35, null, 0], [1, 1, 1, 10, 4, 0, 0, 0, 0, 22, 24, 24, 0], [1, 1, 1, 10, 4, 0, 0, 0, 0, 18, 24, 34, 0], [1, 1, 1, 10, 4, 0, 0, 0, 0, 22, 24, 24, 0], [1, 1, 1, 10, 4, 0, 0, 0, 0, 19, 24, 24, 0], [1, 1, 1, 10, 4, 0, 0, 0, 0, 19, 24, 34, 0], [1, 1, 1, 10, 4, 0, 0, 0, 0, 17, 24, 44, 0], [1, 1, 1, 10, 4, 0, 0, 0, 0, 22, 24, 34, 0], [1, 1, 1, 10, 4, 0, 0, 0, 0, 18, 24, 24, 0], [1, 1, 1, 10, 4, 0, 0, 0, 0, 18, 24, 28, 0], [1, 1, 1, 10, 4, 0, 0, 0, 0, 18, 24, 34, 0], [1, 1, 1, 10, 4, 0, 0, 0, 0, 18, 24, 28, 0], [1, 1, 1, 10, 4, 0, 0, 0, 0, 19, 24, 28, 0], [1, 1, 1, 10, 4, 0, 0, 0, 0, 18, 24, 28, 0], [1, 1, 1, 10, 4, 0, 0, 0, 0, 18, 24, 28, 0], [1, 1, 1, 10, 4, 0, 0, 0, 0, 19, 24, 24, 0], [1, 1, 1, 10, 4, 0, 0, 0, 0, 21, 24, 44, 0], [1, 1, 1, 10, 4, 0, 0, 0, 0, 21, 24, 28, 0], [1, 1, 1, 11, 1, 0, 0, 0, 0, 43, 48, 52, 0], [1, 1, 1, 11, 1, 0, 0, 0, 0, 36, 48, 68, 0], [1, 1, 1, 11, 1, 0, 0, 0, 0, 37, 48, 68, 0], [1, 1, 1, 11, 1, 0, 0, 0, 0, 46, 48, 48, 0], [1, 1, 1, 11, 1, 2, 0, 0, 0, 6, 35, null, 0], [1, 1, 1, 12, 1, 0, 0, 1, 0, 21, 30, 40, 0], [1, 1, 1, 12, 1, 0, 0, 1, 0, 28, 30, 50, 0], [1, 1, 1, 12, 1, 0, 0, 1, 0, 27, 30, 34, 0], [1, 1, 1, 12, 1, 2, 0, 1, 0, 3, 30, null, 0], [1, 1, 1, 13, 0, 0, 0, 1, 0, 21, 30, 40, 0], [1, 1, 1, 13, 0, 0, 0, 1, 0, 20, 30, 34, 0], [1, 1, 1, 13, 0, 0, 0, 1, 0, 20, 30, 30, 0], [1, 1, 1, 13, 0, 2, 0, 1, 0, 2, 30, null, 0], [1, 1, 1, 14, 2, 0, 0, 1, 0, 12, 20, 20, 0], [1, 1, 1, 14, 2, 0, 0, 1, 0, 13, 20, 20, 0], [1, 1, 1, 14, 2, 2, 0, 1, 0, 1, 20, null, 0], [1, 1, 1, 15, 3, 0, 0, 1, 0, 2, 10, 10, 0], [1, 1, 1, 15, 3, 0, 0, 1, 0, 4, 10, 14, 0], [1, 1, 1, 16, 2, 0, 0, 2, 0, 15, 20, 24, 0], [1, 1, 1, 16, 2, 2, 0, 2, 0, 0, 20, null, 0], [1, 2, 2, 17, 0, 0, 0, 0, 0, 29, 35, 35, 0], [1, 2, 2, 17, 0, 0, 1, 0, 0, 16, 35, 55, 0], [1, 2, 2, 17, 0, 1, 1, 0, 0, 9, 35, 55, 0], [1, 2, 2, 17, 0, 0, 0, 0, 0, 29, 35, 35, 0], [1, 2, 2, 17, 0, 0, 0, 0, 0, 22, 35, 45, 0], [1, 2, 2, 17, 0, 0, 0, 0, 0, 29, 35, 35, 0], [1, 2, 2, 17, 0, 2, 0, 0, 0, 16, 35, null, 0], [1, 2, 2, 18, 1, 0, 0, 0, 0, 23, 30, 40, 0], [1, 2, 2, 18, 1, 0, 1, 0, 0, 12, 30, 30, 0], [1, 2, 2, 18, 1, 1, 1, 0, 0, 7, 30, 30, 0], [1, 2, 2, 18, 1, 0, 0, 0, 0, 27, 30, 30, 0], [1, 2, 2, 18, 1, 0, 0, 0, 0, 25, 30, 30, 0], [1, 2, 2, 18, 1, 2, 0, 0, 0, 15, 30, null, 0], [1, 2, 2, 19, 0, 0, 0, 0, 0, 26, 30, 50, 0], [1, 2, 2, 19, 0, 0, 1, 0, 0, 8, 30, 34, 0], [1, 2, 2, 19, 0, 1, 1, 0, 0, 5, 30, 30, 0], [1, 2, 2, 19, 0, 0, 0, 0, 0, 21, 30, 30, 0], [1, 2, 2, 19, 0, 0, 0, 0, 0, 27, 30, 50, 0], [1, 2, 2, 19, 0, 2, 0, 0, 0, 10, 30, null, 0], [1, 2, 2, 20, 0, 0, 0, 1, 0, 25, 30, 30, 0], [1, 2, 2, 20, 0, 0, 1, 1, 0, 5, 30, 30, 0], [1, 2, 2, 20, 0, 1, 1, 1, 0, 4, 30, 40, 0], [1, 2, 2, 20, 0, 0, 0, 1, 0, 23, 30, 40, 0], [1, 2, 2, 20, 0, 2, 0, 1, 0, 6, 30, null, 0], [1, 2, 2, 21, 0, 0, 0, 1, 0, 21, 30, 50, 0], [1, 2, 2, 21, 0, 0, 1, 1, 0, 7, 30, 30, 0], [1, 2, 2, 21, 0, 1, 1, 1, 0, 4, 30, 40, 0], [1, 2, 2, 21, 0, 0, 0, 1, 0, 25, 30, 40, 0], [1, 2, 2, 21, 0, 2, 0, 1, 0, 6, 30, null, 0], [1, 2, 2, 22, 2, 0, 0, 1, 0, 15, 20, 30, 0], [1, 2, 2, 22, 2, 0, 1, 1, 0, 4, 20, 40, 0], [1, 2, 2, 22, 2, 1, 1, 1, 0, 2, 20, 40, 0], [1, 2, 2, 22, 2, 0, 0, 1, 0, 17, 20, 24, 0], [1, 2, 2, 22, 2, 2, 0, 1, 0, 3, 20, null, 0], [1, 2, 2, 110, 3, 0, 0, 1, 0, 8, 10, 10, 0], [1, 2, 2, 110, 3, 0, 0, 1, 0, 10, 10, 10, 0], [1, 1, 3, 23, 0, 0, 0, 0, 0, 56, 72, 92, 0], [1, 1, 3, 23, 0, 0, 0, 0, 0, 61, 72, 92, 0], [1, 1, 3, 23, 0, 0, 0, 0, 0, 55, 72, 76, 0], [1, 1, 3, 23, 0, 0, 0, 0, 0, 49, 72, 76, 0], [1, 1, 3, 23, 0, 0, 0, 0, 0, 58, 72, 92, 0], [1, 1, 3, 23, 0, 0, 0, 0, 0, 59, 72, 92, 0], [1, 1, 3, 23, 0, 0, 0, 0, 0, 56, 72, 92, 0], [1, 1, 3, 24, 4, 0, 0, 0, 0, 19, 24, 34, 0], [1, 1, 3, 24, 4, 0, 0, 0, 0, 22, 24, 34, 0], [1, 1, 3, 24, 4, 0, 0, 0, 0, 23, 24, 34, 0], [1, 1, 3, 24, 4, 0, 0, 0, 0, 19, 24, 34, 0], [1, 1, 3, 24, 4, 0, 0, 0, 0, 23, 24, 34, 0], [1, 1, 3, 24, 4, 0, 0, 0, 0, 19, 24, 44, 0], [1, 1, 3, 24, 4, 0, 0, 0, 0, 23, 24, 44, 0], [1, 1, 3, 24, 4, 0, 0, 0, 0, 18, 24, 28, 0], [1, 1, 3, 24, 4, 0, 0, 0, 0, 22, 24, 28, 0], [1, 1, 3, 24, 4, 0, 0, 0, 0, 20, 24, 24, 0], [1, 1, 3, 24, 4, 0, 0, 0, 0, 23, 24, 44, 0], [1, 1, 3, 24, 4, 0, 0, 0, 0, 23, 24, 24, 0], [1, 1, 3, 24, 4, 0, 0, 0, 0, 23, 24, 28, 0], [1, 1, 3, 24, 4, 0, 0, 0, 0, 20, 24, 24, 0], [1, 1, 3, 24, 4, 0, 0, 0, 0, 18, 24, 28, 0], [1, 1, 3, 24, 4, 0, 0, 0, 0, 20, 24, 24, 0], [1, 1, 3, 24, 4, 0, 0, 0, 0, 19, 24, 24, 0], [1, 1, 3, 24, 4, 0, 0, 0, 0, 20, 24, 44, 0], [1, 1, 3, 25, 0, 0, 0, 0, 0, 49, 72, 92, 0], [1, 1, 3, 25, 0, 0, 0, 0, 0, 45, 72, 82, 0], [1, 1, 3, 25, 0, 0, 0, 0, 0, 42, 72, 72, 0], [1, 1, 3, 25, 0, 0, 0, 0, 0, 45, 72, 72, 0], [1, 1, 3, 26, 4, 0, 0, 0, 0, 19, 24, 44, 0], [1, 1, 3, 26, 4, 0, 0, 0, 0, 21, 24, 24, 0], [1, 1, 3, 26, 4, 0, 0, 0, 0, 17, 24, 34, 0], [1, 1, 3, 26, 4, 0, 0, 0, 0, 19, 24, 28, 0], [1, 1, 3, 26, 4, 0, 0, 0, 0, 19, 24, 44, 0], [1, 1, 3, 26, 4, 0, 0, 0, 0, 21, 24, 34, 0], [1, 1, 3, 26, 4, 0, 0, 0, 0, 17, 24, 28, 0], [1, 1, 3, 26, 4, 0, 0, 0, 0, 19, 24, 34, 0], [1, 1, 3, 26, 4, 0, 0, 0, 0, 21, 24, 34, 0], [1, 1, 3, 26, 4, 0, 0, 0, 0, 22, 24, 44, 0], [1, 1, 3, 26, 4, 0, 0, 0, 0, 22, 24, 28, 0], [1, 1, 3, 26, 4, 0, 0, 0, 0, 17, 24, 34, 0], [1, 1, 3, 27, 1, 0, 0, 0, 0, 37, 48, 48, 0], [1, 1, 3, 27, 1, 0, 0, 0, 0, 30, 48, 48, 0], [1, 1, 3, 27, 1, 0, 0, 0, 0, 40, 48, 68, 0], [1, 1, 3, 27, 1, 0, 0, 0, 0, 39, 48, 48, 0], [1, 1, 3, 28, 1, 0, 0, 1, 0, 22, 24, 34, 0], [1, 1, 3, 28, 1, 0, 0, 1, 0, 23, 24, 28, 0], [1, 1, 4, 30, 1, 0, 0, 0, 0, 22, 30, 34, 0], [1, 1, 4, 30, 1, 0, 1, 0, 0, 15, 30, 34, 0], [1, 1, 4, 30, 1, 1, 1, 0, 0, 21, 30, 50, 0], [1, 1, 4, 30, 1, 0, 0, 0, 0, 21, 30, 30, 0], [1, 1, 4, 30, 1, 0, 1, 0, 0, 16, 30, 50, 0], [1, 1, 4, 30, 1, 0, 0, 0, 0, 25, 30, 30, 0], [1, 1, 4, 30, 1, 0, 0, 0, 0, 21, 30, 30, 0], [1, 1, 4, 30, 1, 0, 0, 0, 0, 24, 30, 50, 0], [1, 1, 4, 30, 1, 0, 0, 0, 0, 26, 30, 50, 0], [1, 1, 4, 30, 1, 0, 0, 0, 0, 25, 30, 50, 0], [1, 1, 4, 30, 1, 0, 0, 0, 0, 26, 30, 30, 0], [1, 1, 4, 30, 1, 0, 0, 0, 0, 25, 30, 40, 0], [1, 1, 4, 30, 1, 2, 0, 0, 0, 20, 30, null, 0], [1, 1, 4, 30, 1, 2, 0, 0, 0, 20, 30, null, 0], [1, 1, 4, 30, 1, 2, 0, 0, 0, 21, 30, null, 0], [1, 1, 4, 31, 0, 0, 0, 0, 0, 25, 30, 40, 0], [1, 1, 4, 31, 0, 0, 1, 0, 0, 21, 30, 34, 0], [1, 1, 4, 31, 0, 1, 1, 0, 0, 11, 30, 50, 0], [1, 1, 4, 31, 0, 0, 0, 0, 0, 22, 30, 50, 0], [1, 1, 4, 31, 0, 0, 0, 0, 0, 23, 30, 30, 0], [1, 1, 4, 31, 0, 0, 0, 0, 0, 25, 30, 50, 0], [1, 1, 4, 31, 0, 0, 0, 0, 0, 20, 30, 50, 0], [1, 1, 4, 31, 0, 2, 0, 0, 0, 19, 30, null, 0], [1, 1, 4, 32, 0, 0, 0, 1, 0, 19, 30, 30, 0], [1, 1, 4, 32, 0, 0, 1, 1, 0, 11, 30, 40, 0], [1, 1, 4, 32, 0, 1, 1, 1, 0, 6, 30, 40, 0], [1, 1, 4, 32, 0, 0, 0, 1, 0, 25, 30, 30, 0], [1, 1, 4, 32, 0, 0, 0, 1, 0, 23, 30, 30, 0], [1, 1, 4, 32, 0, 2, 0, 1, 0, 13, 30, null, 0], [1, 1, 4, 111, 0, 0, 0, 1, 0, 14, 30, 30, 0], [1, 1, 4, 111, 0, 0, 1, 1, 0, 3, 30, 50, 0], [1, 1, 4, 111, 0, 1, 1, 1, 0, 2, 30, 30, 0], [1, 1, 4, 111, 0, 0, 0, 1, 0, 18, 30, 34, 0], [1, 1, 4, 111, 0, 2, 0, 1, 0, 9, 30, null, 0], [1, 1, 4, 33, 2, 0, 0, 1, 0, 12, 20, 20, 0], [1, 1, 4, 33, 2, 0, 1, 1, 0, 3, 20, 30, 0], [1, 1, 4, 33, 2, 1, 1, 1, 0, 3, 20, 24, 0], [1, 1, 4, 33, 2, 0, 0, 1, 0, 16, 20, 40, 0], [1, 1, 4, 33, 2, 2, 0, 1, 0, 7, 20, null, 0], [1, 1, 4, 34, 0, 0, 0, 2, 0, 17, 25, 25, 0], [1, 1, 4, 34, 0, 0, 1, 2, 0, 2, 25, 25, 0], [1, 1, 4, 34, 0, 1, 1, 2, 0, 2, 25, 29, 0], [1, 1, 4, 34, 0, 2, 0, 2, 0, 3, 25, null, 0], [1, 3, 5, 35, 0, 0, 0, 0, 0, 38, 50, 54, 0], [1, 3, 5, 35, 0, 0, 1, 0, 0, 26, 50, 60, 0], [1, 3, 5, 35, 0, 1, 1, 0, 0, 20, 50, 54, 0], [1, 3, 5, 35, 0, 0, 0, 0, 0, 44, 50, 50, 0], [1, 3, 5, 35, 0, 0, 0, 0, 0, 42, 50, 50, 0], [1, 3, 5, 35, 0, 0, 0, 0, 0, 47, 50, 70, 0], [1, 3, 5, 35, 0, 0, 0, 0, 0, 45, 50, 50, 0], [1, 3, 5, 35, 0, 0, 0, 0, 0, 36, 50, 54, 0], [1, 3, 5, 35, 0, 0, 0, 0, 0, 43, 50, 50, 0], [1, 3, 5, 35, 0, 2, 0, 0, 0, 27, 35, null, 0], [1, 3, 5, 35, 0, 2, 0, 0, 0, 26, 35, null, 0], [1, 3, 5, 35, 0, 2, 0, 0, 0, 29, 35, null, 0], [1, 3, 5, 35, 0, 2, 0, 0, 0, 28, 35, null, 0], [1, 3, 5, 36, 0, 0, 0, 0, 0, 39, 50, 60, 0], [1, 3, 5, 36, 0, 0, 1, 0, 0, 27, 50, 54, 0], [1, 3, 5, 36, 0, 1, 1, 0, 0, 20, 50, 60, 0], [1, 3, 5, 36, 0, 0, 0, 0, 0, 41, 50, 60, 0], [1, 3, 5, 36, 0, 0, 0, 0, 0, 42, 50, 50, 0], [1, 3, 5, 36, 0, 0, 0, 0, 0, 37, 50, 50, 0], [1, 3, 5, 36, 0, 0, 0, 0, 0, 38, 50, 54, 0], [1, 3, 5, 36, 0, 2, 0, 0, 0, 26, 35, null, 0], [1, 3, 5, 36, 0, 2, 0, 0, 0, 27, 35, null, 0], [1, 3, 5, 36, 0, 2, 0, 0, 0, 28, 35, null, 0], [1, 3, 5, 37, 0, 0, 0, 1, 0, 22, 35, 39, 0], [1, 3, 5, 37, 0, 0, 1, 1, 0, 4, 35, 35, 0], [1, 3, 5, 37, 0, 1, 1, 1, 0, 3, 35, 35, 0], [1, 3, 5, 37, 0, 2, 0, 1, 0, 17, 35, null, 0], [1, 3, 5, 38, 0, 0, 0, 1, 0, 19, 35, 45, 0], [1, 3, 5, 38, 0, 0, 1, 1, 0, 4, 35, 35, 0], [1, 3, 5, 38, 0, 1, 1, 1, 0, 2, 35, 39, 0], [1, 3, 5, 38, 0, 0, 0, 1, 0, 19, 35, 55, 0], [1, 3, 5, 38, 0, 2, 0, 1, 0, 10, 35, null, 0], [1, 2, 6, 40, 0, 0, 0, 0, 0, 33, 40, 60, 0], [1, 2, 6, 40, 0, 0, 0, 0, 0, 33, 40, 60, 0], [1, 2, 6, 40, 0, 0, 0, 0, 0, 37, 40, 50, 0], [1, 2, 6, 40, 0, 0, 0, 0, 0, 30, 40, 44, 0], [1, 2, 6, 40, 0, 0, 0, 0, 0, 32, 40, 40, 0], [1, 2, 6, 40, 0, 0, 0, 0, 0, 32, 40, 60, 0], [1, 2, 6, 40, 0, 0, 0, 0, 0, 36, 40, 40, 0], [1, 2, 6, 40, 0, 0, 0, 0, 0, 31, 40, 44, 0], [1, 2, 6, 40, 0, 0, 0, 0, 0, 35, 40, 44, 0], [1, 2, 6, 40, 0, 0, 0, 0, 0, 33, 40, 40, 0], [1, 2, 6, 41, 4, 0, 0, 0, 0, 17, 20, 40, 0], [1, 2, 6, 41, 4, 0, 0, 0, 0, 17, 20, 20, 0], [1, 2, 6, 41, 4, 0, 0, 0, 0, 15, 20, 30, 0], [1, 2, 6, 41, 4, 0, 0, 0, 0, 14, 20, 20, 0], [1, 2, 6, 41, 4, 0, 0, 0, 0, 15, 20, 20, 0], [1, 2, 6, 41, 4, 0, 0, 0, 0, 17, 20, 20, 0], [1, 2, 6, 41, 4, 0, 0, 0, 0, 18, 20, 30, 0], [1, 2, 6, 41, 4, 0, 0, 0, 0, 14, 20, 30, 0], [1, 2, 6, 41, 4, 0, 0, 0, 0, 14, 20, 20, 0], [1, 2, 6, 41, 4, 0, 0, 0, 0, 14, 20, 20, 0], [1, 2, 6, 41, 4, 0, 0, 0, 0, 14, 20, 40, 0], [1, 2, 6, 41, 4, 0, 0, 0, 0, 14, 20, 20, 0], [1, 2, 6, 41, 4, 0, 0, 0, 0, 14, 20, 20, 0], [1, 2, 6, 41, 4, 0, 0, 0, 0, 17, 20, 24, 0], [1, 2, 6, 41, 4, 0, 0, 0, 0, 14, 20, 20, 0], [1, 2, 6, 41, 4, 0, 0, 0, 0, 16, 20, 24, 0], [1, 2, 6, 41, 4, 0, 0, 0, 0, 16, 20, 20, 0], [1, 2, 6, 41, 4, 0, 0, 0, 0, 16, 20, 40, 0], [1, 2, 6, 42, 0, 0, 0, 0, 0, 31, 40, 60, 0], [1, 2, 6, 42, 0, 0, 0, 0, 0, 25, 40, 40, 0], [1, 2, 6, 42, 0, 0, 0, 0, 0, 31, 40, 40, 0], [1, 2, 6, 42, 0, 0, 0, 0, 0, 26, 40, 40, 0], [1, 2, 6, 42, 0, 0, 0, 0, 0, 30, 40, 50, 0], [1, 2, 6, 42, 0, 0, 0, 0, 0, 27, 40, 44, 0], [1, 2, 6, 43, 1, 0, 0, 0, 0, 24, 32, 52, 0], [1, 2, 6, 43, 1, 0, 0, 0, 0, 25, 32, 32, 0], [1, 2, 6, 43, 1, 0, 0, 0, 0, 28, 32, 52, 0], [1, 2, 6, 43, 1, 0, 0, 0, 0, 29, 32, 52, 0], [1, 2, 6, 43, 1, 0, 0, 0, 0, 25, 32, 52, 0], [1, 2, 6, 44, 0, 0, 0, 1, 0, 28, 35, 39, 0], [1, 2, 6, 44, 0, 0, 0, 1, 0, 30, 35, 35, 0], [1, 2, 6, 44, 0, 0, 0, 1, 0, 28, 35, 35, 0], [1, 2, 6, 45, 1, 0, 0, 1, 0, 19, 28, 38, 0], [1, 2, 6, 45, 1, 0, 0, 1, 0, 21, 28, 32, 0], [1, 2, 6, 45, 1, 0, 0, 1, 0, 19, 28, 28, 0], [1, 2, 6, 45, 1, 0, 0, 1, 0, 17, 28, 38, 0], [1, 2, 6, 46, 0, 0, 0, 1, 0, 19, 30, 30, 0], [1, 2, 6, 46, 0, 0, 0, 1, 0, 21, 30, 50, 0], [1, 2, 6, 46, 0, 0, 0, 1, 0, 22, 30, 40, 0], [1, 2, 6, 47, 2, 0, 0, 1, 0, 11, 16, 36, 0], [1, 2, 6, 47, 2, 0, 0, 1, 0, 11, 16, 26, 0], [1, 2, 6, 47, 2, 0, 0, 1, 0, 12, 16, 26, 0], [1, 2, 6, 47, 2, 0, 0, 1, 0, 12, 16, 20, 0], [1, 2, 6, 48, 3, 0, 0, 1, 0, 3, 10, 30, 0], [1, 2, 6, 48, 3, 0, 0, 1, 0, 3, 10, 10, 0], [1, 3, 7, 49, 0, 0, 0, 0, 0, 31, 45, 45, 0], [1, 3, 7, 49, 0, 0, 1, 0, 0, 26, 45, 49, 0], [1, 3, 7, 49, 0, 1, 1, 0, 0, 17, 45, 45, 0], [1, 3, 7, 49, 0, 0, 0, 0, 0, 31, 45, 65, 0], [1, 3, 7, 49, 0, 0, 0, 0, 0, 40, 45, 45, 0], [1, 3, 7, 49, 0, 0, 0, 0, 0, 35, 45, 55, 0], [1, 3, 7, 49, 0, 2, 0, 0, 0, 23, 35, null, 0], [1, 3, 7, 49, 0, 2, 0, 0, 0, 26, 35, null, 0], [1, 3, 7, 49, 0, 2, 0, 0, 0, 25, 35, null, 0], [1, 3, 7, 49, 0, 2, 0, 0, 0, 29, 35, null, 0], [1, 3, 7, 49, 0, 2, 0, 0, 0, 22, 35, null, 0], [1, 3, 7, 49, 0, 2, 0, 0, 0, 29, 35, null, 0], [1, 3, 7, 49, 0, 2, 0, 0, 0, 28, 35, null, 0], [1, 3, 7, 50, 0, 0, 0, 0, 0, 30, 45, 65, 0], [1, 3, 7, 50, 0, 0, 1, 0, 0, 31, 45, 65, 0], [1, 3, 7, 50, 0, 1, 1, 0, 0, 22, 45, 45, 0], [1, 3, 7, 50, 0, 0, 0, 0, 0, 33, 45, 45, 0], [1, 3, 7, 50, 0, 0, 0, 0, 0, 36, 45, 65, 0], [1, 3, 7, 50, 0, 2, 0, 0, 0, 31, 35, null, 0], [1, 3, 7, 50, 0, 2, 0, 0, 0, 31, 35, null, 0], [1, 3, 7, 50, 0, 2, 0, 0, 0, 26, 35, null, 0], [1, 3, 7, 50, 0, 2, 0, 0, 0, 30, 35, null, 0], [1, 3, 7, 50, 0, 2, 0, 0, 0, 30, 35, null, 0], [1, 3, 7, 51, 0, 0, 0, 1, 0, 41, 45, 45, 0], [1, 3, 7, 51, 0, 0, 1, 1, 0, 25, 45, 49, 0], [1, 3, 7, 51, 0, 1, 1, 1, 0, 18, 45, 55, 0], [1, 3, 7, 51, 0, 0, 0, 1, 0, 38, 45, 65, 0], [1, 3, 7, 51, 0, 0, 0, 1, 0, 38, 45, 49, 0], [1, 3, 7, 51, 0, 2, 0, 1, 0, 35, 35, null, 0], [1, 3, 7, 51, 0, 2, 0, 1, 0, 30, 35, null, 0], [1, 3, 7, 51, 0, 2, 0, 1, 0, 32, 35, null, 0], [1, 3, 7, 51, 0, 2, 0, 1, 0, 35, 35, null, 0], [1, 3, 7, 52, 0, 0, 0, 1, 0, 21, 35, 35, 0], [1, 3, 7, 52, 0, 0, 1, 1, 0, 8, 35, 35, 0], [1, 3, 7, 52, 0, 1, 1, 1, 0, 6, 35, 55, 0], [1, 3, 7, 52, 0, 0, 0, 1, 0, 21, 35, 35, 0], [1, 3, 7, 52, 0, 2, 0, 1, 0, 18, 35, null, 0], [1, 3, 7, 52, 0, 2, 0, 1, 0, 19, 35, null, 0], [1, 3, 7, 53, 0, 0, 0, 1, 0, 37, 40, 40, 0], [1, 3, 7, 53, 0, 0, 1, 1, 0, 17, 40, 50, 0], [1, 3, 7, 53, 0, 1, 1, 1, 0, 10, 40, 60, 0], [1, 3, 7, 53, 0, 0, 0, 1, 0, 32, 40, 44, 0], [1, 3, 7, 53, 0, 0, 0, 1, 0, 31, 40, 50, 0], [1, 3, 7, 53, 0, 2, 0, 1, 0, 28, 35, null, 0], [1, 3, 7, 53, 0, 2, 0, 1, 0, 26, 35, null, 0], [1, 3, 7, 55, 2, 0, 0, 2, 0, 14, 30, 40, 0], [1, 3, 7, 55, 2, 0, 1, 2, 0, 3, 30, 34, 0], [1, 3, 7, 55, 2, 1, 1, 2, 0, 2, 30, 30, 0], [1, 3, 7, 55, 2, 2, 0, 2, 0, 16, 30, null, 0], [1, 1, 1, 56, 0, 0, 0, 0, 0, 53, 60, 80, 0], [1, 1, 1, 56, 0, 0, 0, 0, 0, 55, 60, 60, 0], [1, 1, 1, 56, 0, 0, 0, 0, 0, 51, 60, 60, 0], [1, 1, 1, 56, 0, 0, 0, 0, 0, 46, 60, 60, 0], [1, 1, 1, 56, 0, 0, 0, 0, 0, 50, 60, 64, 0], [1, 1, 1, 56, 0, 2, 0, 0, 0, 11, 35, null, 0], [1, 1, 1, 57, 1, 0, 0, 1, 0, 23, 30, 30, 0], [1, 1, 1, 57, 1, 0, 0, 1, 0, 26, 30, 40, 0], [1, 1, 1, 57, 1, 2, 0, 1, 0, 2, 30, null, 0], [1, 3, 5, 58, 0, 0, 0, 0, 0, 32, 45, 45, 0], [1, 3, 5, 58, 0, 0, 1, 0, 0, 16, 45, 49, 0], [1, 3, 5, 58, 0, 1, 1, 0, 0, 13, 45, 45, 0], [1, 3, 5, 58, 0, 0, 0, 0, 0, 32, 45, 55, 0], [1, 3, 5, 58, 0, 0, 0, 0, 0, 27, 45, 49, 0], [1, 3, 5, 58, 0, 2, 0, 0, 0, 17, 35, null, 0], [1, 3, 5, 58, 0, 2, 0, 0, 0, 20, 35, null, 0], [1, 3, 5, 59, 0, 0, 0, 1, 0, 23, 40, 40, 0], [1, 3, 5, 59, 0, 0, 1, 1, 0, 10, 40, 60, 0], [1, 3, 5, 59, 0, 1, 1, 1, 0, 7, 40, 44, 0], [1, 3, 5, 59, 0, 0, 0, 1, 0, 24, 40, 50, 0], [1, 3, 5, 59, 0, 0, 0, 1, 0, 27, 40, 60, 0], [1, 3, 5, 59, 0, 2, 0, 1, 0, 22, 35, null, 0], [1, 3, 5, 59, 0, 2, 0, 1, 0, 21, 35, null, 0], [1, 3, 5, 60, 0, 0, 0, 1, 0, 35, 35, 45, 0], [1, 3, 5, 60, 0, 0, 1, 1, 0, 4, 35, 39, 0], [1, 3, 5, 60, 0, 1, 1, 1, 0, 3, 35, 35, 0], [1, 3, 5, 60, 0, 2, 0, 1, 0, 17, 35, null, 0], [1, 3, 5, 61, 2, 0, 0, 1, 0, 15, 20, 40, 0], [1, 3, 5, 61, 2, 0, 1, 1, 0, 2, 20, 30, 0], [1, 3, 5, 61, 2, 1, 1, 1, 0, 2, 20, 30, 0], [1, 3, 5, 61, 2, 2, 0, 1, 0, 5, 20, null, 0], [1, 3, 5, 62, 0, 0, 0, 2, 0, 20, 30, 30, 0], [1, 3, 5, 62, 0, 0, 1, 2, 0, 2, 30, 30, 0], [1, 3, 5, 62, 0, 1, 1, 2, 0, 1, 30, 34, 0], [1, 3, 5, 62, 0, 2, 0, 2, 0, 8, 30, null, 0], [1, 4, 8, 63, 0, 0, 0, 0, 0, 24, 40, 60, 0], [1, 5, 9, 64, 0, 0, 0, 0, 0, 32, 35, 39, 0], [1, 5, 9, 64, 0, 0, 0, 0, 0, 29, 35, 55, 0], [1, 5, 9, 64, 0, 0, 0, 0, 0, 30, 35, 35, 0], [1, 5, 9, 64, 0, 0, 0, 0, 0, 31, 35, 45, 0], [1, 5, 9, 64, 0, 0, 0, 0, 0, 25, 35, 35, 0], [1, 5, 9, 64, 0, 0, 0, 0, 0, 29, 35, 55, 0], [1, 5, 9, 64, 0, 0, 0, 0, 0, 26, 35, 45, 0], [1, 5, 9, 64, 0, 0, 0, 0, 0, 27, 35, 55, 0], [1, 5, 9, 64, 0, 2, 0, 0, 0, 29, 35, null, 0], [1, 5, 9, 64, 0, 2, 0, 0, 0, 24, 35, null, 0], [1, 5, 9, 65, 0, 0, 0, 0, 0, 29, 40, 40, 0], [1, 5, 9, 65, 0, 0, 0, 0, 0, 33, 40, 40, 0], [1, 5, 9, 65, 0, 0, 0, 0, 0, 28, 40, 50, 0], [1, 5, 9, 65, 0, 0, 0, 0, 0, 33, 40, 40, 0], [1, 5, 9, 65, 0, 0, 0, 0, 0, 34, 40, 40, 0], [1, 5, 9, 65, 0, 2, 0, 0, 0, 19, 35, null, 0], [1, 5, 9, 65, 0, 2, 0, 0, 0, 24, 35, null, 0], [1, 5, 9, 66, 0, 0, 0, 0, 0, 30, 40, 40, 0], [1, 5, 9, 66, 0, 0, 0, 0, 0, 29, 40, 40, 0], [1, 5, 9, 66, 0, 0, 0, 0, 0, 30, 40, 60, 0], [1, 5, 9, 66, 0, 2, 0, 0, 0, 15, 35, null, 0], [1, 5, 9, 66, 0, 2, 0, 0, 0, 15, 35, null, 0], [1, 5, 9, 67, 0, 0, 0, 1, 0, 14, 30, 30, 0], [1, 5, 9, 67, 0, 0, 0, 1, 0, 17, 30, 30, 0], [1, 5, 9, 67, 0, 2, 0, 1, 0, 9, 30, null, 0], [1, 5, 9, 68, 0, 0, 0, 1, 0, 24, 30, 30, 0], [1, 5, 9, 68, 0, 2, 0, 1, 0, 5, 30, null, 0], [1, 5, 9, 69, 2, 0, 0, 1, 0, 13, 30, 30, 1], [1, 5, 9, 69, 2, 2, 0, 1, 0, 3, 30, null, 1], [1, 5, 9, 70, 3, 0, 0, 1, 0, 3, 10, 10, 0], [1, 5, 9, 71, 2, 0, 0, 2, 0, 4, 30, 30, 1], [1, 5, 9, 71, 2, 2, 0, 2, 0, 1, 30, null, 1], [1, 5, 9, 72, 0, 0, 0, 0, 0, 19, 25, 35, 0], [1, 5, 9, 72, 0, 0, 0, 0, 0, 25, 25, 35, 0], [1, 5, 9, 72, 0, 0, 0, 0, 0, 25, 25, 45, 0], [1, 5, 9, 72, 0, 2, 0, 0, 0, 9, 25, null, 0], [1, 5, 9, 72, 0, 2, 0, 0, 0, 11, 25, null, 0], [1, 5, 9, 73, 0, 0, 0, 0, 0, 20, 25, 25, 0], [1, 5, 9, 73, 0, 0, 0, 0, 0, 19, 25, 29, 0], [1, 5, 9, 73, 0, 2, 0, 0, 0, 6, 25, null, 0], [1, 5, 9, 74, 0, 0, 0, 0, 0, 14, 25, 25, 0], [1, 5, 9, 74, 0, 0, 0, 0, 0, 12, 25, 29, 0], [1, 5, 9, 74, 0, 2, 0, 0, 0, 7, 25, null, 0], [1, 3, 7, 75, 0, 0, 0, 1, 0, 38, 45, 45, 0], [1, 3, 7, 75, 0, 0, 1, 1, 0, 23, 45, 49, 0], [1, 3, 7, 75, 0, 1, 1, 1, 0, 15, 45, 45, 0], [1, 3, 7, 75, 0, 0, 0, 1, 0, 38, 45, 65, 0], [1, 3, 7, 75, 0, 0, 0, 1, 0, 41, 45, 45, 0], [1, 3, 7, 75, 0, 0, 0, 1, 0, 33, 45, 55, 0], [1, 3, 7, 75, 0, 2, 0, 1, 0, 32, 35, null, 0], [1, 3, 7, 75, 0, 2, 0, 1, 0, 30, 35, null, 0], [1, 3, 7, 75, 0, 2, 0, 1, 0, 32, 35, null, 0], [1, 3, 7, 76, 0, 0, 0, 1, 0, 22, 35, 39, 0], [1, 3, 7, 76, 0, 0, 1, 1, 0, 7, 35, 35, 0], [1, 3, 7, 76, 0, 1, 1, 1, 0, 5, 35, 45, 0], [1, 3, 7, 76, 0, 0, 0, 1, 0, 23, 35, 39, 0], [1, 3, 7, 76, 0, 2, 0, 1, 0, 16, 35, null, 0], [1, 3, 7, 76, 0, 2, 0, 1, 0, 20, 35, null, 0], [1, 3, 7, 112, 0, 0, 0, 1, 0, 15, 30, 30, 0], [1, 3, 7, 112, 0, 0, 1, 1, 0, 3, 30, 30, 0], [1, 3, 7, 112, 0, 1, 1, 1, 0, 3, 30, 34, 0], [1, 3, 7, 112, 0, 2, 0, 1, 0, 19, 30, null, 0], [1, 1, 3, 77, 0, 0, 0, 0, 0, 50, 60, 80, 0], [1, 1, 3, 77, 0, 0, 0, 0, 0, 53, 60, 70, 0], [1, 1, 3, 77, 0, 0, 0, 0, 0, 48, 60, 64, 0], [1, 1, 3, 77, 0, 0, 0, 0, 0, 48, 60, 60, 0], [1, 1, 3, 78, 4, 0, 0, 0, 0, 19, 24, 24, 0], [1, 1, 3, 78, 4, 0, 0, 0, 0, 23, 24, 34, 0], [1, 1, 3, 78, 4, 0, 0, 0, 0, 24, 24, 44, 0], [1, 1, 3, 78, 4, 0, 0, 0, 0, 18, 24, 24, 0], [1, 1, 3, 78, 4, 0, 0, 0, 0, 23, 24, 28, 0], [1, 1, 3, 78, 4, 0, 0, 0, 0, 22, 24, 24, 0], [1, 1, 3, 78, 4, 0, 0, 0, 0, 24, 24, 24, 0], [1, 1, 3, 78, 4, 0, 0, 0, 0, 18, 24, 24, 0], [1, 1, 3, 78, 4, 0, 0, 0, 0, 18, 24, 44, 0], [1, 1, 3, 78, 4, 0, 0, 0, 0, 24, 24, 34, 0], [1, 1, 3, 78, 4, 0, 0, 0, 0, 23, 24, 44, 0], [1, 1, 3, 78, 4, 0, 0, 0, 0, 18, 24, 44, 0], [1, 1, 3, 79, 0, 0, 0, 0, 0, 43, 60, 70, 0], [1, 1, 3, 79, 0, 0, 0, 0, 0, 43, 60, 64, 0], [1, 1, 3, 79, 0, 0, 0, 0, 0, 51, 60, 60, 0], [1, 1, 3, 80, 0, 0, 0, 1, 0, 15, 30, 34, 0], [1, 1, 3, 80, 0, 0, 0, 1, 0, 13, 30, 34, 0], [1, 1, 4, 81, 0, 0, 0, 0, 0, 32, 40, 40, 0], [1, 1, 4, 81, 0, 0, 1, 0, 0, 26, 40, 50, 0], [1, 1, 4, 81, 0, 1, 1, 0, 0, 34, 40, 40, 0], [1, 1, 4, 81, 0, 0, 0, 0, 0, 31, 40, 44, 0], [1, 1, 4, 81, 0, 0, 1, 0, 0, 22, 40, 40, 0], [1, 1, 4, 81, 0, 0, 0, 0, 0, 38, 40, 40, 0], [1, 1, 4, 81, 0, 0, 0, 0, 0, 32, 40, 44, 0], [1, 1, 4, 81, 0, 0, 0, 0, 0, 40, 40, 40, 0], [1, 1, 4, 81, 0, 0, 0, 0, 0, 32, 40, 40, 0], [1, 1, 4, 81, 0, 0, 0, 0, 0, 38, 40, 40, 0], [1, 1, 4, 81, 0, 0, 0, 0, 0, 37, 40, 44, 0], [1, 1, 4, 81, 0, 0, 0, 0, 0, 39, 40, 40, 0], [1, 1, 4, 81, 0, 0, 0, 0, 0, 35, 40, 40, 0], [1, 1, 4, 81, 0, 0, 0, 0, 0, 31, 40, 40, 0], [1, 1, 4, 81, 0, 0, 0, 0, 0, 39, 40, 44, 0], [1, 1, 4, 81, 0, 0, 0, 0, 0, 38, 40, 60, 0], [1, 1, 4, 81, 0, 2, 0, 0, 0, 25, 35, null, 0], [1, 1, 4, 81, 0, 2, 0, 0, 0, 25, 35, null, 0], [1, 1, 4, 81, 0, 2, 0, 0, 0, 21, 35, null, 0], [1, 1, 4, 81, 0, 2, 0, 0, 0, 21, 35, null, 0], [1, 1, 4, 82, 0, 0, 0, 0, 0, 35, 40, 40, 0], [1, 1, 4, 82, 0, 0, 1, 0, 0, 17, 40, 40, 0], [1, 1, 4, 82, 0, 1, 1, 0, 0, 24, 40, 44, 0], [1, 1, 4, 82, 0, 0, 0, 0, 0, 37, 40, 44, 0], [1, 1, 4, 82, 0, 0, 1, 0, 0, 17, 40, 50, 0], [1, 1, 4, 82, 0, 0, 0, 0, 0, 35, 40, 60, 0], [1, 1, 4, 82, 0, 0, 0, 0, 0, 32, 40, 60, 0], [1, 1, 4, 82, 0, 0, 0, 0, 0, 29, 40, 40, 0], [1, 1, 4, 82, 0, 0, 0, 0, 0, 30, 40, 40, 0], [1, 1, 4, 82, 0, 0, 0, 0, 0, 35, 40, 44, 0], [1, 1, 4, 82, 0, 0, 0, 0, 0, 30, 40, 60, 0], [1, 1, 4, 82, 0, 0, 0, 0, 0, 29, 40, 44, 0], [1, 1, 4, 82, 0, 0, 0, 0, 0, 32, 40, 44, 0], [1, 1, 4, 82, 0, 2, 0, 0, 0, 25, 35, null, 0], [1, 1, 4, 82, 0, 2, 0, 0, 0, 27, 35, null, 0], [1, 1, 4, 83, 0, 0, 0, 0, 0, 34, 40, 44, 0], [1, 1, 4, 83, 0, 0, 1, 0, 0, 18, 40, 40, 0], [1, 1, 4, 83, 0, 1, 1, 0, 0, 13, 40, 44, 0], [1, 1, 4, 83, 0, 0, 0, 0, 0, 33, 40, 44, 0], [1, 1, 4, 83, 0, 0, 0, 0, 0, 36, 40, 44, 0], [1, 1, 4, 83, 0, 0, 0, 0, 0, 31, 40, 60, 0], [1, 1, 4, 83, 0, 0, 0, 0, 0, 30, 40, 60, 0], [1, 1, 4, 83, 0, 0, 0, 0, 0, 38, 40, 44, 0], [1, 1, 4, 83, 0, 2, 0, 0, 0, 16, 35, null, 0], [1, 1, 4, 83, 0, 2, 0, 0, 0, 15, 35, null, 0], [1, 1, 4, 84, 0, 0, 0, 0, 0, 27, 40, 40, 0], [1, 1, 4, 84, 0, 0, 1, 0, 0, 15, 40, 44, 0], [1, 1, 4, 84, 0, 1, 1, 0, 0, 8, 40, 40, 0], [1, 1, 4, 84, 0, 0, 0, 0, 0, 27, 40, 44, 0], [1, 1, 4, 84, 0, 0, 0, 0, 0, 23, 40, 50, 0], [1, 1, 4, 84, 0, 2, 0, 0, 0, 14, 35, null, 0], [1, 1, 4, 85, 0, 0, 0, 0, 0, 44, 45, 45, 0], [1, 1, 4, 85, 0, 0, 1, 0, 0, 45, 45, 65, 0], [1, 1, 4, 85, 0, 1, 1, 0, 0, 26, 45, 55, 0], [1, 1, 4, 85, 0, 0, 0, 0, 0, 34, 45, 45, 0], [1, 1, 4, 85, 0, 0, 0, 0, 0, 41, 45, 49, 0], [1, 1, 4, 85, 0, 0, 0, 0, 0, 37, 45, 49, 0], [1, 1, 4, 85, 0, 0, 0, 0, 0, 36, 45, 45, 0], [1, 1, 4, 85, 0, 0, 0, 0, 0, 34, 45, 49, 0], [1, 1, 4, 85, 0, 2, 0, 0, 0, 21, 35, null, 0], [1, 1, 4, 85, 0, 2, 0, 0, 0, 23, 35, null, 0], [1, 1, 4, 86, 0, 0, 0, 1, 0, 16, 30, 30, 0], [1, 1, 4, 86, 0, 0, 1, 1, 0, 4, 30, 30, 0], [1, 1, 4, 86, 0, 1, 1, 1, 0, 3, 30, 30, 0], [1, 1, 4, 86, 0, 0, 0, 1, 0, 19, 30, 30, 0], [1, 1, 4, 86, 0, 2, 0, 1, 0, 9, 30, null, 0], [1, 1, 4, 87, 3, 0, 0, 1, 0, 7, 10, 10, 0], [1, 5, 10, 88, 0, 0, 0, 0, 0, 20, 24, 24, 0], [1, 5, 10, 88, 0, 0, 1, 0, 0, 15, 24, 44, 0], [1, 5, 10, 88, 0, 1, 1, 0, 0, 14, 24, 44, 0], [1, 5, 10, 88, 0, 0, 0, 0, 0, 20, 24, 24, 0], [1, 5, 10, 88, 0, 0, 1, 0, 0, 16, 24, 44, 0], [1, 5, 10, 88, 0, 1, 1, 0, 0, 16, 24, 34, 0], [1, 5, 10, 88, 0, 0, 0, 0, 0, 19, 24, 24, 0], [1, 5, 10, 88, 0, 0, 1, 0, 0, 19, 24, 28, 0], [1, 5, 10, 88, 0, 0, 0, 0, 0, 18, 24, 44, 0], [1, 5, 10, 88, 0, 0, 0, 0, 0, 23, 24, 28, 0], [1, 5, 10, 88, 0, 0, 0, 0, 0, 18, 24, 24, 0], [1, 5, 10, 88, 0, 0, 0, 0, 0, 23, 24, 28, 0], [1, 5, 10, 88, 0, 0, 0, 0, 0, 21, 24, 28, 0], [1, 5, 10, 88, 0, 0, 0, 0, 0, 22, 24, 24, 0], [1, 5, 10, 88, 0, 0, 0, 0, 0, 19, 24, 24, 0], [1, 5, 10, 88, 0, 0, 0, 0, 0, 22, 24, 34, 0], [1, 5, 10, 88, 0, 2, 0, 0, 0, 20, 24, null, 0], [1, 5, 10, 88, 0, 2, 0, 0, 0, 18, 24, null, 0], [1, 5, 10, 88, 0, 2, 0, 0, 0, 21, 24, null, 0], [1, 5, 10, 88, 0, 2, 0, 0, 0, 20, 24, null, 0], [1, 5, 10, 88, 0, 2, 0, 0, 0, 17, 24, null, 0], [1, 5, 10, 88, 0, 2, 0, 0, 0, 18, 24, null, 0], [1, 5, 10, 88, 0, 2, 0, 0, 0, 17, 24, null, 0], [1, 5, 10, 89, 0, 0, 0, 0, 0, 20, 30, 30, 0], [1, 5, 10, 89, 0, 0, 1, 0, 0, 11, 30, 50, 0], [1, 5, 10, 89, 0, 1, 1, 0, 0, 8, 30, 30, 0], [1, 5, 10, 89, 0, 0, 0, 0, 0, 18, 30, 50, 0], [1, 5, 10, 89, 0, 0, 0, 0, 0, 23, 30, 50, 0], [1, 5, 10, 89, 0, 0, 0, 0, 0, 24, 30, 50, 0], [1, 5, 10, 89, 0, 2, 0, 0, 0, 18, 30, null, 0], [1, 5, 10, 89, 0, 2, 0, 0, 0, 14, 30, null, 0], [1, 5, 10, 90, 0, 0, 0, 1, 0, 10, 25, 25, 0], [1, 5, 10, 90, 0, 0, 1, 1, 0, 4, 25, 25, 0], [1, 5, 10, 90, 0, 1, 1, 1, 0, 2, 25, 35, 0], [1, 5, 10, 90, 0, 0, 0, 1, 0, 12, 25, 45, 0], [1, 5, 10, 90, 0, 2, 0, 1, 0, 15, 25, null, 0], [1, 5, 10, 91, 2, 0, 0, 2, 0, 7, 15, 25, 0], [1, 5, 10, 91, 2, 0, 1, 2, 0, 1, 15, 35, 0], [1, 5, 10, 91, 2, 1, 1, 2, 0, 1, 15, 15, 0], [1, 5, 10, 91, 2, 2, 0, 2, 0, 4, 15, null, 0], [1, 0, 0, 92, 0, 0, 0, 0, 0, 35, 50, 50, 0], [1, 0, 0, 92, 0, 0, 1, 0, 0, 26, 50, 70, 0], [1, 0, 0, 92, 0, 1, 1, 0, 0, 18, 50, 60, 0], [1, 0, 0, 92, 0, 0, 0, 0, 0, 38, 50, 60, 0], [1, 0, 0, 92, 0, 0, 0, 0, 0, 38, 50, 70, 0], [1, 0, 0, 92, 0, 0, 0, 0, 0, 40, 50, 60, 0], [1, 0, 0, 92, 0, 0, 0, 0, 0, 41, 50, 60, 0], [1, 0, 0, 92, 0, 2, 0, 0, 0, 29, 35, null, 0], [1, 0, 0, 92, 0, 2, 0, 0, 0, 27, 35, null, 0], [1, 0, 0, 92, 0, 2, 0, 0, 0, 24, 35, null, 0], [1, 0, 0, 92, 0, 2, 0, 0, 0, 23, 35, null, 0], [1, 0, 0, 92, 0, 2, 0, 0, 0, 26, 35, null, 0], [1, 0, 0, 92, 0, 2, 0, 0, 0, 29, 35, null, 0], [1, 0, 0, 93, 0, 0, 0, 0, 0, 35, 40, 40, 0], [1, 0, 0, 93, 0, 0, 1, 0, 0, 12, 40, 40, 0], [1, 0, 0, 93, 0, 1, 1, 0, 0, 7, 40, 40, 0], [1, 0, 0, 93, 0, 0, 0, 0, 0, 32, 40, 40, 0], [1, 0, 0, 93, 0, 2, 0, 0, 0, 14, 35, null, 0], [1, 0, 0, 93, 0, 2, 0, 0, 0, 16, 35, null, 0], [1, 0, 0, 94, 0, 0, 0, 1, 0, 17, 35, 45, 0], [1, 0, 0, 94, 0, 0, 1, 1, 0, 8, 35, 55, 0], [1, 0, 0, 94, 0, 1, 1, 1, 0, 5, 35, 55, 0], [1, 0, 0, 94, 0, 0, 0, 1, 0, 19, 35, 39, 0], [1, 0, 0, 94, 0, 2, 0, 1, 0, 29, 35, null, 0], [1, 0, 11, 95, 0, 0, 0, 0, 0, 27, 30, 50, 0], [1, 0, 11, 95, 0, 0, 1, 0, 0, 12, 30, 50, 0], [1, 0, 11, 95, 0, 1, 1, 0, 0, 9, 30, 50, 0], [1, 0, 11, 95, 0, 0, 0, 0, 0, 29, 30, 30, 0], [1, 0, 11, 95, 0, 0, 0, 0, 0, 24, 30, 30, 0], [1, 0, 11, 95, 0, 2, 0, 0, 0, 20, 30, null, 0], [1, 0, 11, 95, 0, 2, 0, 0, 0, 25, 30, null, 0], [1, 0, 11, 95, 0, 2, 0, 0, 0, 21, 30, null, 0], [1, 0, 11, 96, 0, 0, 0, 1, 0, 25, 30, 34, 0], [1, 0, 11, 96, 0, 0, 1, 1, 0, 8, 30, 40, 0], [1, 0, 11, 96, 0, 1, 1, 1, 0, 5, 30, 30, 0], [1, 0, 11, 96, 0, 0, 0, 1, 0, 27, 30, 30, 0], [1, 0, 11, 96, 0, 2, 0, 1, 0, 24, 30, null, 0], [1, 0, 11, 96, 0, 2, 0, 1, 0, 23, 30, null, 0], [1, 0, 11, 97, 0, 0, 0, 1, 0, 27, 30, 34, 0], [1, 0, 11, 97, 0, 0, 1, 1, 0, 10, 30, 30, 0], [1, 0, 11, 97, 0, 1, 1, 1, 0, 6, 30, 30, 0], [1, 0, 11, 97, 0, 2, 0, 1, 0, 28, 30, null, 0], [1, 0, 11, 97, 0, 2, 0, 1, 0, 26, 30, null, 0], [1, 0, 11, 98, 0, 0, 0, 1, 0, 19, 30, 50, 0], [1, 0, 11, 98, 0, 0, 1, 1, 0, 9, 30, 30, 0], [1, 0, 11, 98, 0, 1, 1, 1, 0, 6, 30, 50, 0], [1, 0, 11, 98, 0, 0, 0, 1, 0, 15, 30, 34, 0], [1, 0, 11, 98, 0, 2, 0, 1, 0, 14, 30, null, 0], [1, 0, 11, 98, 0, 2, 0, 1, 0, 15, 30, null, 0], [1, 0, 11, 99, 2, 0, 0, 1, 0, 17, 25, 29, 0], [1, 0, 11, 99, 2, 0, 1, 1, 0, 7, 25, 25, 0], [1, 0, 11, 99, 2, 1, 1, 1, 0, 4, 25, 29, 0], [1, 0, 11, 99, 2, 2, 0, 1, 0, 17, 25, null, 0], [1, 0, 11, 99, 2, 2, 0, 1, 0, 22, 25, null, 0], [1, 0, 11, 100, 3, 0, 0, 1, 0, 9, 10, 30, 0], [1, 0, 11, 101, 0, 0, 0, 2, 0, 12, 25, 25, 0], [1, 0, 11, 101, 0, 0, 1, 2, 0, 4, 25, 35, 0], [1, 0, 11, 101, 0, 1, 1, 2, 0, 3, 25, 25, 0], [1, 0, 11, 101, 0, 0, 0, 2, 0, 13, 25, 25, 0], [1, 0, 11, 101, 0, 2, 0, 2, 0, 19, 25, null, 0], [1, 0, 11, 102, 0, 0, 0, 2, 0, 19, 25, 35, 0], [1, 0, 11, 102, 0, 0, 1, 2, 0, 3, 25, 25, 0], [1, 0, 11, 102, 0, 1, 1, 2, 0, 2, 25, 45, 0], [1, 0, 11, 102, 0, 2, 0, 2, 0, 14, 25, null, 0], [1, 5, 10, 103, 0, 0, 0, 0, 0, 22, 24, 28, 0], [1, 5, 10, 103, 0, 0, 1, 0, 0, 16, 24, 44, 0], [1, 5, 10, 103, 0, 1, 1, 0, 0, 18, 24, 24, 0], [1, 5, 10, 103, 0, 0, 0, 0, 0, 20, 24, 28, 0], [1, 5, 10, 103, 0, 0, 1, 0, 0, 17, 24, 28, 0], [1, 5, 10, 103, 0, 1, 1, 0, 0, 20, 24, 28, 0], [1, 5, 10, 103, 0, 0, 0, 0, 0, 21, 24, 28, 0], [1, 5, 10, 103, 0, 0, 1, 0, 0, 18, 24, 24, 0], [1, 5, 10, 103, 0, 0, 0, 0, 0, 19, 24, 24, 0], [1, 5, 10, 103, 0, 0, 0, 0, 0, 21, 24, 34, 0], [1, 5, 10, 103, 0, 0, 0, 0, 0, 18, 24, 24, 0], [1, 5, 10, 103, 0, 0, 0, 0, 0, 22, 24, 24, 0], [1, 5, 10, 103, 0, 0, 0, 0, 0, 18, 24, 34, 0], [1, 5, 10, 103, 0, 0, 0, 0, 0, 23, 24, 44, 0], [1, 5, 10, 103, 0, 0, 0, 0, 0, 18, 24, 44, 0], [1, 5, 10, 103, 0, 0, 0, 0, 0, 21, 24, 34, 0], [1, 5, 10, 103, 0, 0, 0, 0, 0, 19, 24, 44, 0], [1, 5, 10, 103, 0, 0, 0, 0, 0, 18, 24, 24, 0], [1, 5, 10, 103, 0, 0, 0, 0, 0, 23, 24, 28, 0], [1, 5, 10, 103, 0, 0, 0, 0, 0, 24, 24, 28, 0], [1, 5, 10, 103, 0, 0, 0, 0, 0, 20, 24, 28, 0], [1, 5, 10, 103, 0, 0, 0, 0, 0, 18, 24, 44, 0], [1, 5, 10, 103, 0, 0, 0, 0, 0, 19, 24, 24, 0], [1, 5, 10, 103, 0, 0, 0, 0, 0, 20, 24, 24, 0], [1, 5, 10, 103, 0, 0, 0, 0, 0, 22, 24, 44, 0], [1, 5, 10, 103, 0, 2, 0, 0, 0, 20, 24, null, 0], [1, 5, 10, 103, 0, 2, 0, 0, 0, 18, 24, null, 0], [1, 5, 10, 103, 0, 2, 0, 0, 0, 21, 24, null, 0], [1, 5, 10, 103, 0, 2, 0, 0, 0, 18, 24, null, 0], [1, 5, 10, 103, 0, 2, 0, 0, 0, 18, 24, null, 0], [1, 5, 10, 103, 0, 2, 0, 0, 0, 21, 24, null, 0], [1, 5, 10, 103, 0, 2, 0, 0, 0, 22, 24, null, 0], [1, 5, 10, 103, 0, 2, 0, 0, 0, 21, 24, null, 0], [1, 5, 10, 103, 0, 2, 0, 0, 0, 17, 24, null, 0], [1, 5, 10, 103, 0, 2, 0, 0, 0, 18, 24, null, 0], [1, 5, 10, 104, 0, 0, 0, 0, 0, 19, 24, 44, 0], [1, 5, 10, 104, 0, 0, 1, 0, 0, 19, 24, 24, 0], [1, 5, 10, 104, 0, 1, 1, 0, 0, 19, 24, 28, 0], [1, 5, 10, 104, 0, 0, 0, 0, 0, 19, 24, 44, 0], [1, 5, 10, 104, 0, 0, 1, 0, 0, 19, 24, 34, 0], [1, 5, 10, 104, 0, 1, 1, 0, 0, 23, 24, 44, 0], [1, 5, 10, 104, 0, 0, 0, 0, 0, 23, 24, 34, 0], [1, 5, 10, 104, 0, 0, 1, 0, 0, 23, 24, 28, 0], [1, 5, 10, 104, 0, 0, 0, 0, 0, 20, 24, 34, 0], [1, 5, 10, 104, 0, 0, 0, 0, 0, 19, 24, 28, 0], [1, 5, 10, 104, 0, 0, 0, 0, 0, 20, 24, 44, 0], [1, 5, 10, 104, 0, 0, 0, 0, 0, 22, 24, 28, 0], [1, 5, 10, 104, 0, 0, 0, 0, 0, 18, 24, 28, 0], [1, 5, 10, 104, 0, 0, 0, 0, 0, 22, 24, 24, 0], [1, 5, 10, 104, 0, 0, 0, 0, 0, 23, 24, 44, 0], [1, 5, 10, 104, 0, 0, 0, 0, 0, 18, 24, 34, 0], [1, 5, 10, 104, 0, 0, 0, 0, 0, 20, 24, 44, 0], [1, 5, 10, 104, 0, 0, 0, 0, 0, 22, 24, 24, 0], [1, 5, 10, 104, 0, 0, 0, 0, 0, 21, 24, 24, 0], [1, 5, 10, 104, 0, 0, 0, 0, 0, 21, 24, 24, 0], [1, 5, 10, 104, 0, 0, 0, 0, 0, 22, 24, 28, 0], [1, 5, 10, 104, 0, 0, 0, 0, 0, 18, 24, 34, 0], [1, 5, 10, 104, 0, 2, 0, 0, 0, 19, 24, null, 0], [1, 5, 10, 104, 0, 2, 0, 0, 0, 18, 24, null, 0], [1, 5, 10, 104, 0, 2, 0, 0, 0, 20, 24, null, 0], [1, 5, 10, 104, 0, 2, 0, 0, 0, 19, 24, null, 0], [1, 5, 10, 104, 0, 2, 0, 0, 0, 20, 24, null, 0], [1, 5, 10, 104, 0, 2, 0, 0, 0, 19, 24, null, 0], [1, 5, 10, 104, 0, 2, 0, 0, 0, 22, 24, null, 0], [1, 5, 10, 104, 0, 2, 0, 0, 0, 18, 24, null, 0], [1, 5, 10, 105, 0, 0, 0, 0, 0, 23, 25, 25, 0], [1, 5, 10, 105, 0, 0, 1, 0, 0, 20, 25, 35, 0], [1, 5, 10, 105, 0, 1, 1, 0, 0, 10, 25, 35, 0], [1, 5, 10, 105, 0, 0, 0, 0, 0, 19, 25, 45, 0], [1, 5, 10, 105, 0, 0, 0, 0, 0, 18, 25, 45, 0], [1, 5, 10, 105, 0, 0, 0, 0, 0, 20, 25, 45, 0], [1, 5, 10, 105, 0, 0, 0, 0, 0, 23, 25, 29, 0], [1, 5, 10, 105, 0, 0, 0, 0, 0, 17, 25, 25, 0], [1, 5, 10, 105, 0, 2, 0, 0, 0, 14, 25, null, 0], [1, 5, 10, 105, 0, 2, 0, 0, 0, 16, 25, null, 0], [1, 5, 10, 105, 0, 2, 0, 0, 0, 14, 25, null, 0], [1, 5, 10, 106, 0, 0, 0, 1, 0, 14, 22, 26, 0], [1, 5, 10, 106, 0, 0, 1, 1, 0, 5, 22, 22, 0], [1, 5, 10, 106, 0, 1, 1, 1, 0, 3, 22, 22, 0], [1, 5, 10, 106, 0, 0, 0, 1, 0, 14, 22, 42, 0], [1, 5, 10, 106, 0, 0, 0, 1, 0, 16, 22, 22, 0], [1, 5, 10, 106, 0, 2, 0, 1, 0, 15, 22, null, 0], [1, 5, 10, 107, 0, 0, 0, 1, 0, 17, 20, 20, 0], [1, 5, 10, 107, 0, 0, 1, 1, 0, 4, 20, 30, 0], [1, 5, 10, 107, 0, 1, 1, 1, 0, 2, 20, 20, 0], [1, 5, 10, 107, 0, 0, 0, 1, 0, 14, 20, 40, 0], [1, 5, 10, 107, 0, 2, 0, 1, 0, 12, 20, null, 0], [1, 5, 10, 108, 2, 0, 0, 1, 0, 10, 15, 35, 0], [1, 5, 10, 108, 2, 0, 1, 1, 0, 2, 15, 15, 0], [1, 5, 10, 108, 2, 1, 1, 1, 0, 2, 15, 15, 0], [1, 5, 10, 108, 2, 2, 0, 1, 0, 5, 15, null, 0], [2, 0, 0, 0, 0, 0, 0, 0, 0, 50, 60, 60, 0], [2, 0, 0, 0, 0, 0, 1, 0, 0, 46, 60, 64, 0], [2, 0, 0, 0, 0, 1, 1, 0, 0, 35, 60, 60, 0], [2, 0, 0, 0, 0, 0, 0, 0, 0, 51, 60, 60, 0], [2, 0, 0, 0, 0, 0, 0, 0, 0, 47, 60, 64, 0], [2, 0, 0, 0, 0, 0, 0, 0, 0, 45, 60, 60, 0], [2, 0, 0, 0, 0, 0, 0, 0, 0, 51, 60, 60, 0], [2, 0, 0, 0, 0, 0, 0, 0, 0, 52, 60, 60, 0], [2, 0, 0, 0, 0, 0, 0, 0, 0, 43, 60, 70, 0], [2, 0, 0, 0, 0, 2, 0, 0, 0, 28, 35, null, 0], [2, 0, 0, 0, 0, 2, 0, 0, 0, 27, 35, null, 0], [2, 0, 0, 0, 0, 2, 0, 0, 0, 26, 35, null, 0], [2, 0, 0, 0, 0, 2, 0, 0, 0, 27, 35, null, 0], [2, 0, 0, 0, 0, 2, 0, 0, 0, 27, 35, null, 0], [2, 0, 0, 0, 0, 2, 0, 0, 0, 31, 35, null, 0], [2, 0, 0, 1, 0, 0, 0, 0, 0, 29, 45, 55, 0], [2, 0, 0, 1, 0, 0, 1, 0, 0, 17, 45, 55, 0], [2, 0, 0, 1, 0, 1, 1, 0, 0, 13, 45, 45, 0], [2, 0, 0, 1, 0, 0, 0, 0, 0, 33, 45, 45, 0], [2, 0, 0, 1, 0, 0, 0, 0, 0, 35, 45, 45, 0], [2, 0, 0, 1, 0, 0, 0, 0, 0, 35, 45, 65, 0], [2, 0, 0, 1, 0, 0, 0, 0, 0, 28, 45, 49, 0], [2, 0, 0, 1, 0, 2, 0, 0, 0, 24, 35, null, 0], [2, 0, 0, 1, 0, 2, 0, 0, 0, 20, 35, null, 0], [2, 0, 0, 1, 0, 2, 0, 0, 0, 20, 35, null, 0], [2, 0, 0, 2, 1, 0, 0, 0, 0, 25, 30, 30, 0], [2, 0, 0, 2, 1, 0, 1, 0, 0, 20, 30, 30, 0], [2, 0, 0, 2, 1, 1, 1, 0, 0, 11, 30, 40, 0], [2, 0, 0, 2, 1, 0, 0, 0, 0, 27, 30, 40, 0], [2, 0, 0, 2, 1, 0, 0, 0, 0, 26, 30, 34, 0], [2, 0, 0, 2, 1, 2, 0, 0, 0, 18, 30, null, 0], [2, 0, 0, 2, 1, 2, 0, 0, 0, 19, 30, null, 0], [2, 0, 0, 2, 1, 2, 0, 0, 0, 17, 30, null, 0], [2, 0, 0, 3, 0, 0, 0, 1, 0, 18, 40, 40, 0], [2, 0, 0, 3, 0, 0, 1, 1, 0, 11, 40, 50, 0], [2, 0, 0, 3, 0, 1, 1, 1, 0, 8, 40, 60, 0], [2, 0, 0, 3, 0, 0, 0, 1, 0, 23, 40, 40, 0], [2, 0, 0, 3, 0, 2, 0, 1, 0, 22, 35, null, 0], [2, 0, 0, 3, 0, 2, 0, 1, 0, 18, 35, null, 0], [2, 0, 0, 4, 0, 0, 0, 1, 0, 30, 40, 44, 0], [2, 0, 0, 4, 0, 0, 1, 1, 0, 8, 40, 40, 0], [2, 0, 0, 4, 0, 1, 1, 1, 0, 6, 40, 40, 0], [2, 0, 0, 4, 0, 0, 0, 1, 0, 27, 40, 40, 0], [2, 0, 0, 4, 0, 2, 0, 1, 0, 18, 35, null, 0], [2, 0, 0, 4, 0, 2, 0, 1, 0, 20, 35, null, 0], [2, 0, 0, 5, 2, 0, 0, 1, 0, 12, 20, 24, 0], [2, 0, 0, 5, 2, 0, 1, 1, 0, 2, 20, 20, 0], [2, 0, 0, 5, 2, 1, 1, 1, 0, 1, 20, 30, 0], [2, 0, 0, 5, 2, 2, 0, 1, 0, 11, 20, null, 0], [2, 0, 0, 6, 3, 0, 0, 1, 0, 2, 10, 10, 0], [2, 1, 1, 7, 0, 0, 0, 0, 0, 53, 72, 82, 0], [2, 1, 1, 7, 0, 0, 0, 0, 0, 49, 72, 92, 0], [2, 1, 1, 7, 0, 0, 0, 0, 0, 62, 72, 72, 0], [2, 1, 1, 7, 0, 0, 0, 0, 0, 58, 72, 82, 0], [2, 1, 1, 7, 0, 0, 0, 0, 0, 52, 72, 76, 0], [2, 1, 1, 7, 0, 0, 0, 0, 0, 51, 72, 76, 0], [2, 1, 1, 7, 0, 0, 0, 0, 0, 58, 72, 82, 0], [2, 1, 1, 7, 0, 0, 0, 0, 0, 66, 72, 72, 0], [2, 1, 1, 7, 0, 2, 0, 0, 0, 23, 35, null, 0], [2, 1, 1, 8, 4, 0, 0, 0, 0, 20, 24, 44, 0], [2, 1, 1, 8, 4, 0, 0, 0, 0, 19, 24, 24, 0], [2, 1, 1, 8, 4, 0, 0, 0, 0, 23, 24, 44, 0], [2, 1, 1, 8, 4, 0, 0, 0, 0, 19, 24, 44, 0], [2, 1, 1, 8, 4, 0, 0, 0, 0, 23, 24, 44, 0], [2, 1, 1, 8, 4, 0, 0, 0, 0, 19, 24, 28, 0], [2, 1, 1, 8, 4, 0, 0, 0, 0, 18, 24, 34, 0], [2, 1, 1, 8, 4, 0, 0, 0, 0, 19, 24, 28, 0], [2, 1, 1, 8, 4, 0, 0, 0, 0, 18, 24, 24, 0], [2, 1, 1, 8, 4, 0, 0, 0, 0, 22, 24, 44, 0], [2, 1, 1, 8, 4, 0, 0, 0, 0, 19, 24, 44, 0], [2, 1, 1, 8, 4, 0, 0, 0, 0, 18, 24, 28, 0], [2, 1, 1, 8, 4, 0, 0, 0, 0, 21, 24, 24, 0], [2, 1, 1, 8, 4, 0, 0, 0, 0, 23, 24, 24, 0], [2, 1, 1, 8, 4, 0, 0, 0, 0, 18, 24, 34, 0], [2, 1, 1, 8, 4, 0, 0, 0, 0, 18, 24, 44, 0], [2, 1, 1, 8, 4, 0, 0, 0, 0, 22, 24, 24, 0], [2, 1, 1, 8, 4, 0, 0, 0, 0, 22, 24, 24, 0], [2, 1, 1, 8, 4, 0, 0, 0, 0, 19, 24, 44, 0], [2, 1, 1, 8, 4, 0, 0, 0, 0, 23, 24, 24, 0], [2, 1, 1, 8, 4, 0, 0, 0, 0, 20, 24, 24, 0], [2, 1, 1, 8, 4, 0, 0, 0, 0, 20, 24, 24, 0], [2, 1, 1, 9, 0, 0, 0, 0, 0, 70, 72, 82, 0], [2, 1, 1, 9, 0, 0, 0, 0, 0, 67, 72, 92, 0], [2, 1, 1, 9, 0, 0, 0, 0, 0, 57, 72, 72, 0], [2, 1, 1, 9, 0, 0, 0, 0, 0, 67, 72, 92, 0], [2, 1, 1, 9, 0, 2, 0, 0, 0, 10, 35, null, 0], [2, 1, 1, 10, 4, 0, 0, 0, 0, 18, 24, 24, 0], [2, 1, 1, 10, 4, 0, 0, 0, 0, 22, 24, 24, 0], [2, 1, 1, 10, 4, 0, 0, 0, 0, 21, 24, 24, 0], [2, 1, 1, 10, 4, 0, 0, 0, 0, 17, 24, 34, 0], [2, 1, 1, 10, 4, 0, 0, 0, 0, 20, 24, 28, 0], [2, 1, 1, 10, 4, 0, 0, 0, 0, 19, 24, 44, 0], [2, 1, 1, 10, 4, 0, 0, 0, 0, 23, 24, 44, 0], [2, 1, 1, 10, 4, 0, 0, 0, 0, 20, 24, 28, 0], [2, 1, 1, 10, 4, 0, 0, 0, 0, 20, 24, 34, 0], [2, 1, 1, 10, 4, 0, 0, 0, 0, 23, 24, 24, 0], [2, 1, 1, 10, 4, 0, 0, 0, 0, 17, 24, 24, 0], [2, 1, 1, 10, 4, 0, 0, 0, 0, 19, 24, 28, 0], [2, 1, 1, 10, 4, 0, 0, 0, 0, 17, 24, 44, 0], [2, 1, 1, 10, 4, 0, 0, 0, 0, 21, 24, 44, 0], [2, 1, 1, 10, 4, 0, 0, 0, 0, 22, 24, 34, 0], [2, 1, 1, 10, 4, 0, 0, 0, 0, 22, 24, 34, 0], [2, 1, 1, 10, 4, 0, 0, 0, 0, 22, 24, 44, 0], [2, 1, 1, 10, 4, 0, 0, 0, 0, 19, 24, 34, 0], [2, 1, 1, 11, 1, 0, 0, 0, 0, 44, 48, 48, 0], [2, 1, 1, 11, 1, 0, 0, 0, 0, 42, 48, 52, 0], [2, 1, 1, 11, 1, 0, 0, 0, 0, 47, 48, 52, 0], [2, 1, 1, 11, 1, 0, 0, 0, 0, 40, 48, 48, 0], [2, 1, 1, 11, 1, 2, 0, 0, 0, 5, 35, null, 0], [2, 1, 1, 12, 1, 0, 0, 1, 0, 23, 30, 40, 0], [2, 1, 1, 12, 1, 0, 0, 1, 0, 26, 30, 30, 0], [2, 1, 1, 12, 1, 0, 0, 1, 0, 22, 30, 30, 0], [2, 1, 1, 12, 1, 2, 0, 1, 0, 3, 30, null, 0], [2, 1, 1, 13, 0, 0, 0, 1, 0, 18, 30, 50, 0], [2, 1, 1, 13, 0, 0, 0, 1, 0, 24, 30, 30, 0], [2, 1, 1, 13, 0, 0, 0, 1, 0, 19, 30, 50, 0], [2, 1, 1, 13, 0, 2, 0, 1, 0, 2, 30, null, 0], [2, 1, 1, 14, 2, 0, 0, 1, 0, 12, 20, 40, 0], [2, 1, 1, 14, 2, 0, 0, 1, 0, 12, 20, 20, 0], [2, 1, 1, 14, 2, 2, 0, 1, 0, 1, 20, null, 0], [2, 1, 1, 15, 3, 0, 0, 1, 0, 8, 10, 20, 0], [2, 1, 1, 16, 2, 0, 0, 2, 0, 8, 20, 20, 0], [2, 1, 1, 16, 2, 0, 0, 2, 0, 9, 20, 40, 0], [2, 1, 1, 16, 2, 2, 0, 2, 0, 1, 20, null, 0], [2, 2, 2, 17, 0, 0, 0, 0, 0, 29, 35, 35, 0], [2, 2, 2, 17, 0, 0, 1, 0, 0, 16, 35, 55, 0], [2, 2, 2, 17, 0, 1, 1, 0, 0, 10, 35, 55, 0], [2, 2, 2, 17, 0, 0, 0, 0, 0, 23, 35, 39, 0], [2, 2, 2, 17, 0, 0, 0, 0, 0, 27, 35, 45, 0], [2, 2, 2, 17, 0, 0, 0, 0, 0, 23, 35, 55, 0], [2, 2, 2, 17, 0, 2, 0, 0, 0, 19, 35, null, 0], [2, 2, 2, 18, 1, 0, 0, 0, 0, 27, 30, 50, 0], [2, 2, 2, 18, 1, 0, 1, 0, 0, 11, 30, 40, 0], [2, 2, 2, 18, 1, 1, 1, 0, 0, 7, 30, 50, 0], [2, 2, 2, 18, 1, 0, 0, 0, 0, 25, 30, 30, 0], [2, 2, 2, 18, 1, 0, 0, 0, 0, 26, 30, 34, 0], [2, 2, 2, 18, 1, 2, 0, 0, 0, 13, 30, null, 0], [2, 2, 2, 19, 0, 0, 0, 0, 0, 26, 30, 50, 0], [2, 2, 2, 19, 0, 0, 1, 0, 0, 7, 30, 30, 0], [2, 2, 2, 19, 0, 1, 1, 0, 0, 5, 30, 50, 0], [2, 2, 2, 19, 0, 0, 0, 0, 0, 26, 30, 30, 0], [2, 2, 2, 19, 0, 0, 0, 0, 0, 26, 30, 34, 0], [2, 2, 2, 19, 0, 2, 0, 0, 0, 10, 30, null, 0], [2, 2, 2, 20, 0, 0, 0, 1, 0, 21, 30, 34, 0], [2, 2, 2, 20, 0, 0, 1, 1, 0, 6, 30, 34, 0], [2, 2, 2, 20, 0, 1, 1, 1, 0, 4, 30, 30, 0], [2, 2, 2, 20, 0, 0, 0, 1, 0, 24, 30, 30, 0], [2, 2, 2, 20, 0, 2, 0, 1, 0, 7, 30, null, 0], [2, 2, 2, 21, 0, 0, 0, 1, 0, 24, 30, 40, 0], [2, 2, 2, 21, 0, 0, 1, 1, 0, 6, 30, 30, 0], [2, 2, 2, 21, 0, 1, 1, 1, 0, 4, 30, 34, 0], [2, 2, 2, 21, 0, 0, 0, 1, 0, 25, 30, 30, 0], [2, 2, 2, 21, 0, 2, 0, 1, 0, 6, 30, null, 0], [2, 2, 2, 22, 2, 0, 0, 1, 0, 13, 20, 24, 0], [2, 2, 2, 22, 2, 0, 1, 1, 0, 4, 20, 40, 0], [2, 2, 2, 22, 2, 1, 1, 1, 0, 2, 20, 24, 0], [2, 2, 2, 22, 2, 0, 0, 1, 0, 13, 20, 20, 0], [2, 2, 2, 22, 2, 0, 0, 1, 0, 11, 20, 40, 0], [2, 2, 2, 22, 2, 2, 0, 1, 0, 3, 20, null, 0], [2, 2, 2, 110, 3, 0, 0, 1, 0, 9, 10, 10, 0], [2, 1, 3, 23, 0, 0, 0, 0, 0, 51, 72, 82, 0], [2, 1, 3, 23, 0, 0, 0, 0, 0, 53, 72, 72, 0], [2, 1, 3, 23, 0, 0, 0, 0, 0, 53, 72, 92, 0], [2, 1, 3, 23, 0, 0, 0, 0, 0, 48, 72, 92, 0], [2, 1, 3, 23, 0, 0, 0, 0, 0, 48, 72, 76, 0], [2, 1, 3, 23, 0, 0, 0, 0, 0, 53, 72, 76, 0], [2, 1, 3, 23, 0, 0, 0, 0, 0, 56, 72, 76, 0], [2, 1, 3, 24, 4, 0, 0, 0, 0, 19, 24, 44, 0], [2, 1, 3, 24, 4, 0, 0, 0, 0, 20, 24, 24, 0], [2, 1, 3, 24, 4, 0, 0, 0, 0, 21, 24, 24, 0], [2, 1, 3, 24, 4, 0, 0, 0, 0, 23, 24, 28, 0], [2, 1, 3, 24, 4, 0, 0, 0, 0, 21, 24, 34, 0], [2, 1, 3, 24, 4, 0, 0, 0, 0, 23, 24, 44, 0], [2, 1, 3, 24, 4, 0, 0, 0, 0, 20, 24, 24, 0], [2, 1, 3, 24, 4, 0, 0, 0, 0, 24, 24, 24, 0], [2, 1, 3, 24, 4, 0, 0, 0, 0, 21, 24, 34, 0], [2, 1, 3, 24, 4, 0, 0, 0, 0, 22, 24, 24, 0], [2, 1, 3, 24, 4, 0, 0, 0, 0, 23, 24, 34, 0], [2, 1, 3, 24, 4, 0, 0, 0, 0, 23, 24, 24, 0], [2, 1, 3, 24, 4, 0, 0, 0, 0, 21, 24, 44, 0], [2, 1, 3, 24, 4, 0, 0, 0, 0, 22, 24, 24, 0], [2, 1, 3, 24, 4, 0, 0, 0, 0, 19, 24, 28, 0], [2, 1, 3, 24, 4, 0, 0, 0, 0, 24, 24, 28, 0], [2, 1, 3, 24, 4, 0, 0, 0, 0, 20, 24, 44, 0], [2, 1, 3, 24, 4, 0, 0, 0, 0, 24, 24, 28, 0], [2, 1, 3, 24, 4, 0, 0, 0, 0, 22, 24, 24, 0], [2, 1, 3, 25, 0, 0, 0, 0, 0, 53, 72, 72, 0], [2, 1, 3, 25, 0, 0, 0, 0, 0, 53, 72, 76, 0], [2, 1, 3, 25, 0, 0, 0, 0, 0, 49, 72, 72, 0], [2, 1, 3, 25, 0, 0, 0, 0, 0, 45, 72, 82, 0], [2, 1, 3, 26, 4, 0, 0, 0, 0, 19, 24, 34, 0], [2, 1, 3, 26, 4, 0, 0, 0, 0, 19, 24, 24, 0], [2, 1, 3, 26, 4, 0, 0, 0, 0, 21, 24, 24, 0], [2, 1, 3, 26, 4, 0, 0, 0, 0, 21, 24, 24, 0], [2, 1, 3, 26, 4, 0, 0, 0, 0, 22, 24, 34, 0], [2, 1, 3, 26, 4, 0, 0, 0, 0, 19, 24, 28, 0], [2, 1, 3, 26, 4, 0, 0, 0, 0, 18, 24, 24, 0], [2, 1, 3, 26, 4, 0, 0, 0, 0, 18, 24, 34, 0], [2, 1, 3, 26, 4, 0, 0, 0, 0, 21, 24, 28, 0], [2, 1, 3, 26, 4, 0, 0, 0, 0, 17, 24, 28, 0], [2, 1, 3, 26, 4, 0, 0, 0, 0, 17, 24, 28, 0], [2, 1, 3, 26, 4, 0, 0, 0, 0, 23, 24, 28, 0], [2, 1, 3, 27, 1, 0, 0, 0, 0, 35, 48, 48, 0], [2, 1, 3, 27, 1, 0, 0, 0, 0, 32, 48, 48, 0], [2, 1, 3, 27, 1, 0, 0, 0, 0, 38, 48, 68, 0], [2, 1, 3, 27, 1, 0, 0, 0, 0, 36, 48, 48, 0], [2, 1, 3, 28, 1, 0, 0, 1, 0, 23, 24, 24, 0], [2, 1, 3, 28, 1, 0, 0, 1, 0, 20, 24, 28, 0], [2, 1, 3, 29, 3, 0, 0, 1, 0, 8, 10, 30, 0], [2, 1, 3, 29, 3, 0, 0, 1, 0, 8, 10, 10, 0], [2, 1, 4, 30, 1, 0, 0, 0, 0, 21, 30, 50, 0], [2, 1, 4, 30, 1, 0, 1, 0, 0, 15, 30, 30, 0], [2, 1, 4, 30, 1, 1, 1, 0, 0, 24, 30, 40, 0], [2, 1, 4, 30, 1, 0, 0, 0, 0, 21, 30, 34, 0], [2, 1, 4, 30, 1, 0, 1, 0, 0, 14, 30, 30, 0], [2, 1, 4, 30, 1, 0, 0, 0, 0, 23, 30, 50, 0], [2, 1, 4, 30, 1, 0, 0, 0, 0, 24, 30, 50, 0], [2, 1, 4, 30, 1, 0, 0, 0, 0, 24, 30, 34, 0], [2, 1, 4, 30, 1, 0, 0, 0, 0, 27, 30, 30, 0], [2, 1, 4, 30, 1, 0, 0, 0, 0, 22, 30, 30, 0], [2, 1, 4, 30, 1, 0, 0, 0, 0, 25, 30, 34, 0], [2, 1, 4, 30, 1, 0, 0, 0, 0, 27, 30, 50, 0], [2, 1, 4, 30, 1, 2, 0, 0, 0, 18, 30, null, 0], [2, 1, 4, 30, 1, 2, 0, 0, 0, 20, 30, null, 0], [2, 1, 4, 30, 1, 2, 0, 0, 0, 17, 30, null, 0], [2, 1, 4, 31, 1, 0, 0, 0, 0, 28, 30, 34, 0], [2, 1, 4, 31, 1, 0, 1, 0, 0, 23, 30, 34, 0], [2, 1, 4, 31, 1, 1, 1, 0, 0, 16, 30, 30, 0], [2, 1, 4, 31, 1, 0, 0, 0, 0, 28, 30, 30, 0], [2, 1, 4, 31, 1, 0, 0, 0, 0, 24, 30, 40, 0], [2, 1, 4, 31, 1, 0, 0, 0, 0, 27, 30, 30, 0], [2, 1, 4, 31, 1, 0, 0, 0, 0, 24, 30, 30, 0], [2, 1, 4, 31, 1, 2, 0, 0, 0, 21, 30, null, 0], [2, 1, 4, 32, 0, 0, 0, 1, 0, 27, 30, 34, 0], [2, 1, 4, 32, 0, 0, 1, 1, 0, 13, 30, 34, 0], [2, 1, 4, 32, 0, 1, 1, 1, 0, 9, 30, 50, 0], [2, 1, 4, 32, 0, 0, 0, 1, 0, 24, 30, 30, 0], [2, 1, 4, 32, 0, 0, 0, 1, 0, 27, 30, 50, 0], [2, 1, 4, 32, 0, 2, 0, 1, 0, 18, 30, null, 0], [2, 1, 4, 111, 0, 0, 0, 1, 0, 19, 30, 34, 0], [2, 1, 4, 111, 0, 0, 1, 1, 0, 5, 30, 30, 0], [2, 1, 4, 111, 0, 1, 1, 1, 0, 3, 30, 50, 0], [2, 1, 4, 111, 0, 0, 0, 1, 0, 17, 30, 30, 0], [2, 1, 4, 111, 0, 0, 0, 1, 0, 16, 30, 40, 0], [2, 1, 4, 111, 0, 2, 0, 1, 0, 15, 30, null, 0], [2, 1, 4, 33, 2, 0, 0, 1, 0, 17, 20, 40, 0], [2, 1, 4, 33, 2, 0, 1, 1, 0, 4, 20, 20, 0], [2, 1, 4, 33, 2, 1, 1, 1, 0, 3, 20, 20, 0], [2, 1, 4, 33, 2, 0, 0, 1, 0, 17, 20, 24, 0], [2, 1, 4, 33, 2, 2, 0, 1, 0, 7, 20, null, 0], [2, 1, 4, 34, 0, 0, 0, 2, 0, 18, 25, 25, 0], [2, 1, 4, 34, 0, 0, 1, 2, 0, 3, 25, 25, 0], [2, 1, 4, 34, 0, 1, 1, 2, 0, 2, 25, 35, 0], [2, 1, 4, 34, 0, 2, 0, 2, 0, 4, 25, null, 0], [2, 3, 5, 35, 0, 0, 0, 0, 0, 46, 50, 70, 0], [2, 3, 5, 35, 0, 0, 1, 0, 0, 30, 50, 60, 0], [2, 3, 5, 35, 0, 1, 1, 0, 0, 16, 50, 60, 0], [2, 3, 5, 35, 0, 0, 0, 0, 0, 42, 50, 50, 0], [2, 3, 5, 35, 0, 0, 0, 0, 0, 41, 50, 50, 0], [2, 3, 5, 35, 0, 0, 0, 0, 0, 37, 50, 70, 0], [2, 3, 5, 35, 0, 0, 0, 0, 0, 39, 50, 60, 0], [2, 3, 5, 35, 0, 0, 0, 0, 0, 36, 50, 60, 0], [2, 3, 5, 35, 0, 0, 0, 0, 0, 40, 50, 50, 0], [2, 3, 5, 35, 0, 2, 0, 0, 0, 29, 35, null, 0], [2, 3, 5, 35, 0, 2, 0, 0, 0, 26, 35, null, 0], [2, 3, 5, 35, 0, 2, 0, 0, 0, 24, 35, null, 0], [2, 3, 5, 35, 0, 2, 0, 0, 0, 29, 35, null, 0], [2, 3, 5, 36, 0, 0, 0, 0, 0, 39, 50, 50, 0], [2, 3, 5, 36, 0, 0, 1, 0, 0, 22, 50, 50, 0], [2, 3, 5, 36, 0, 1, 1, 0, 0, 15, 50, 50, 0], [2, 3, 5, 36, 0, 0, 0, 0, 0, 34, 50, 50, 0], [2, 3, 5, 36, 0, 0, 0, 0, 0, 41, 50, 60, 0], [2, 3, 5, 36, 0, 0, 0, 0, 0, 35, 50, 60, 0], [2, 3, 5, 36, 0, 0, 0, 0, 0, 40, 50, 70, 0], [2, 3, 5, 36, 0, 2, 0, 0, 0, 24, 35, null, 0], [2, 3, 5, 36, 0, 2, 0, 0, 0, 26, 35, null, 0], [2, 3, 5, 36, 0, 2, 0, 0, 0, 26, 35, null, 0], [2, 3, 5, 37, 0, 0, 0, 1, 0, 19, 35, 55, 0], [2, 3, 5, 37, 0, 0, 1, 1, 0, 4, 35, 55, 0], [2, 3, 5, 37, 0, 1, 1, 1, 0, 2, 35, 35, 0], [2, 3, 5, 37, 0, 2, 0, 1, 0, 16, 35, null, 0], [2, 3, 5, 38, 0, 0, 0, 1, 0, 14, 35, 45, 0], [2, 3, 5, 38, 0, 0, 1, 1, 0, 3, 35, 45, 0], [2, 3, 5, 38, 0, 1, 1, 1, 0, 2, 35, 55, 0], [2, 3, 5, 38, 0, 0, 0, 1, 0, 18, 35, 35, 0], [2, 3, 5, 38, 0, 2, 0, 1, 0, 11, 35, null, 0], [2, 3, 5, 39, 3, 0, 0, 1, 0, 4, 10, 20, 0], [2, 3, 5, 39, 3, 0, 0, 1, 0, 9, 10, 10, 0], [2, 2, 6, 40, 0, 0, 0, 0, 0, 34, 40, 40, 0], [2, 2, 6, 40, 0, 0, 0, 0, 0, 38, 40, 40, 0], [2, 2, 6, 40, 0, 0, 0, 0, 0, 32, 40, 40, 0], [2, 2, 6, 40, 0, 0, 0, 0, 0, 34, 40, 60, 0], [2, 2, 6, 40, 0, 0, 0, 0, 0, 33, 40, 50, 0], [2, 2, 6, 40, 0, 0, 0, 0, 0, 31, 40, 40, 0], [2, 2, 6, 40, 0, 0, 0, 0, 0, 38, 40, 60, 0], [2, 2, 6, 40, 0, 0, 0, 0, 0, 40, 40, 60, 0], [2, 2, 6, 40, 0, 0, 0, 0, 0, 31, 40, 60, 0], [2, 2, 6, 40, 0, 0, 0, 0, 0, 32, 40, 40, 0], [2, 2, 6, 41, 4, 0, 0, 0, 0, 18, 20, 30, 0], [2, 2, 6, 41, 4, 0, 0, 0, 0, 18, 20, 40, 0], [2, 2, 6, 41, 4, 0, 0, 0, 0, 18, 20, 20, 0], [2, 2, 6, 41, 4, 0, 0, 0, 0, 20, 20, 24, 0], [2, 2, 6, 41, 4, 0, 0, 0, 0, 17, 20, 40, 0], [2, 2, 6, 41, 4, 0, 0, 0, 0, 16, 20, 20, 0], [2, 2, 6, 41, 4, 0, 0, 0, 0, 16, 20, 20, 0], [2, 2, 6, 41, 4, 0, 0, 0, 0, 16, 20, 30, 0], [2, 2, 6, 41, 4, 0, 0, 0, 0, 16, 20, 24, 0], [2, 2, 6, 41, 4, 0, 0, 0, 0, 18, 20, 24, 0], [2, 2, 6, 41, 4, 0, 0, 0, 0, 18, 20, 40, 0], [2, 2, 6, 41, 4, 0, 0, 0, 0, 19, 20, 20, 0], [2, 2, 6, 41, 4, 0, 0, 0, 0, 16, 20, 40, 0], [2, 2, 6, 41, 4, 0, 0, 0, 0, 19, 20, 30, 0], [2, 2, 6, 41, 4, 0, 0, 0, 0, 19, 20, 20, 0], [2, 2, 6, 41, 4, 0, 0, 0, 0, 16, 20, 20, 0], [2, 2, 6, 42, 0, 0, 0, 0, 0, 27, 40, 60, 0], [2, 2, 6, 42, 0, 0, 0, 0, 0, 31, 40, 44, 0], [2, 2, 6, 42, 0, 0, 0, 0, 0, 31, 40, 44, 0], [2, 2, 6, 42, 0, 0, 0, 0, 0, 28, 40, 44, 0], [2, 2, 6, 42, 0, 0, 0, 0, 0, 32, 40, 40, 0], [2, 2, 6, 42, 0, 0, 0, 0, 0, 25, 40, 50, 0], [2, 2, 6, 43, 1, 0, 0, 0, 0, 25, 32, 32, 0], [2, 2, 6, 43, 1, 0, 0, 0, 0, 23, 32, 36, 0], [2, 2, 6, 43, 1, 0, 0, 0, 0, 26, 32, 32, 0], [2, 2, 6, 43, 1, 0, 0, 0, 0, 24, 32, 36, 0], [2, 2, 6, 43, 1, 0, 0, 0, 0, 24, 32, 36, 0], [2, 2, 6, 43, 1, 0, 0, 0, 0, 25, 32, 32, 0], [2, 2, 6, 44, 0, 0, 0, 1, 0, 28, 35, 35, 0], [2, 2, 6, 44, 0, 0, 0, 1, 0, 30, 35, 39, 0], [2, 2, 6, 44, 0, 0, 0, 1, 0, 25, 35, 35, 0], [2, 2, 6, 44, 0, 0, 0, 1, 0, 24, 35, 35, 0], [2, 2, 6, 45, 1, 0, 0, 1, 0, 23, 28, 28, 0], [2, 2, 6, 45, 1, 0, 0, 1, 0, 21, 28, 28, 0], [2, 2, 6, 45, 1, 0, 0, 1, 0, 21, 28, 38, 0], [2, 2, 6, 45, 1, 0, 0, 1, 0, 21, 28, 28, 0], [2, 2, 6, 46, 0, 0, 0, 1, 0, 19, 30, 50, 0], [2, 2, 6, 46, 0, 0, 0, 1, 0, 21, 30, 50, 0], [2, 2, 6, 46, 0, 0, 0, 1, 0, 19, 30, 30, 0], [2, 2, 6, 47, 2, 0, 0, 1, 0, 13, 16, 26, 0], [2, 2, 6, 47, 2, 0, 0, 1, 0, 13, 16, 20, 0], [2, 2, 6, 47, 2, 0, 0, 1, 0, 16, 16, 36, 0], [2, 2, 6, 47, 2, 0, 0, 1, 0, 14, 16, 16, 0], [2, 2, 6, 48, 3, 0, 0, 1, 0, 7, 10, 30, 0], [2, 2, 6, 48, 3, 0, 0, 1, 0, 9, 10, 14, 0], [2, 3, 7, 49, 0, 0, 0, 0, 0, 32, 45, 55, 0], [2, 3, 7, 49, 0, 0, 1, 0, 0, 30, 45, 49, 0], [2, 3, 7, 49, 0, 1, 1, 0, 0, 23, 45, 45, 0], [2, 3, 7, 49, 0, 0, 0, 0, 0, 32, 45, 49, 0], [2, 3, 7, 49, 0, 0, 0, 0, 0, 30, 45, 45, 0], [2, 3, 7, 49, 0, 0, 0, 0, 0, 28, 45, 45, 0], [2, 3, 7, 49, 0, 0, 0, 0, 0, 31, 45, 45, 0], [2, 3, 7, 49, 0, 2, 0, 0, 0, 29, 35, null, 0], [2, 3, 7, 49, 0, 2, 0, 0, 0, 23, 35, null, 0], [2, 3, 7, 49, 0, 2, 0, 0, 0, 26, 35, null, 0], [2, 3, 7, 49, 0, 2, 0, 0, 0, 26, 35, null, 0], [2, 3, 7, 49, 0, 2, 0, 0, 0, 23, 35, null, 0], [2, 3, 7, 49, 0, 2, 0, 0, 0, 26, 35, null, 0], [2, 3, 7, 49, 0, 2, 0, 0, 0, 29, 35, null, 0], [2, 3, 7, 49, 0, 2, 0, 0, 0, 28, 35, null, 0], [2, 3, 7, 50, 0, 0, 0, 0, 0, 40, 45, 49, 0], [2, 3, 7, 50, 0, 0, 1, 0, 0, 36, 45, 45, 0], [2, 3, 7, 50, 0, 1, 1, 0, 0, 21, 45, 65, 0], [2, 3, 7, 50, 0, 0, 0, 0, 0, 32, 45, 45, 0], [2, 3, 7, 50, 0, 0, 0, 0, 0, 35, 45, 45, 0], [2, 3, 7, 50, 0, 2, 0, 0, 0, 29, 35, null, 0], [2, 3, 7, 50, 0, 2, 0, 0, 0, 30, 35, null, 0], [2, 3, 7, 50, 0, 2, 0, 0, 0, 24, 35, null, 0], [2, 3, 7, 50, 0, 2, 0, 0, 0, 26, 35, null, 0], [2, 3, 7, 50, 0, 2, 0, 0, 0, 28, 35, null, 0], [2, 3, 7, 50, 0, 2, 0, 0, 0, 31, 35, null, 0], [2, 3, 7, 51, 0, 0, 0, 1, 0, 27, 45, 49, 0], [2, 3, 7, 51, 0, 0, 1, 1, 0, 27, 45, 55, 0], [2, 3, 7, 51, 0, 1, 1, 1, 0, 16, 45, 65, 0], [2, 3, 7, 51, 0, 0, 0, 1, 0, 30, 45, 49, 0], [2, 3, 7, 51, 0, 0, 0, 1, 0, 34, 45, 49, 0], [2, 3, 7, 51, 0, 0, 0, 1, 0, 33, 45, 45, 0], [2, 3, 7, 51, 0, 2, 0, 1, 0, 30, 35, null, 0], [2, 3, 7, 51, 0, 2, 0, 1, 0, 23, 35, null, 0], [2, 3, 7, 51, 0, 2, 0, 1, 0, 23, 35, null, 0], [2, 3, 7, 51, 0, 2, 0, 1, 0, 24, 35, null, 0], [2, 3, 7, 51, 0, 2, 0, 1, 0, 28, 35, null, 0], [2, 3, 7, 52, 0, 0, 0, 1, 0, 21, 35, 35, 0], [2, 3, 7, 52, 0, 0, 1, 1, 0, 7, 35, 55, 0], [2, 3, 7, 52, 0, 1, 1, 1, 0, 6, 35, 45, 0], [2, 3, 7, 52, 0, 0, 0, 1, 0, 24, 35, 35, 0], [2, 3, 7, 52, 0, 2, 0, 1, 0, 21, 35, null, 0], [2, 3, 7, 52, 0, 2, 0, 1, 0, 19, 35, null, 0], [2, 3, 7, 53, 0, 0, 0, 1, 0, 32, 40, 40, 0], [2, 3, 7, 53, 0, 0, 1, 1, 0, 15, 40, 40, 0], [2, 3, 7, 53, 0, 1, 1, 1, 0, 10, 40, 40, 0], [2, 3, 7, 53, 0, 0, 0, 1, 0, 34, 40, 40, 0], [2, 3, 7, 53, 0, 0, 0, 1, 0, 33, 40, 44, 0], [2, 3, 7, 53, 0, 2, 0, 1, 0, 28, 35, null, 0], [2, 3, 7, 53, 0, 2, 0, 1, 0, 30, 35, null, 0], [2, 3, 7, 54, 3, 0, 0, 1, 0, 7, 10, 10, 0], [2, 3, 7, 54, 3, 0, 0, 1, 0, 4, 10, 20, 0], [2, 3, 7, 55, 2, 0, 0, 2, 0, 14, 30, 30, 0], [2, 3, 7, 55, 2, 0, 1, 2, 0, 2, 30, 30, 0], [2, 3, 7, 55, 2, 1, 1, 2, 0, 2, 30, 30, 0], [2, 3, 7, 55, 2, 2, 0, 2, 0, 13, 30, null, 0], [2, 1, 1, 56, 0, 0, 0, 0, 0, 44, 60, 80, 0], [2, 1, 1, 56, 0, 0, 0, 0, 0, 45, 60, 80, 0], [2, 1, 1, 56, 0, 0, 0, 0, 0, 51, 60, 64, 0], [2, 1, 1, 56, 0, 0, 0, 0, 0, 39, 60, 60, 0], [2, 1, 1, 56, 0, 0, 0, 0, 0, 42, 60, 80, 0], [2, 1, 1, 56, 0, 0, 0, 0, 0, 47, 60, 70, 0], [2, 1, 1, 56, 0, 2, 0, 0, 0, 9, 35, null, 0], [2, 3, 5, 58, 0, 0, 0, 0, 0, 31, 45, 55, 0], [2, 3, 5, 58, 0, 0, 1, 0, 0, 16, 45, 65, 0], [2, 3, 5, 58, 0, 1, 1, 0, 0, 12, 45, 65, 0], [2, 3, 5, 58, 0, 0, 0, 0, 0, 27, 45, 45, 0], [2, 3, 5, 58, 0, 0, 0, 0, 0, 30, 45, 49, 0], [2, 3, 5, 58, 0, 2, 0, 0, 0, 17, 35, null, 0], [2, 3, 5, 58, 0, 2, 0, 0, 0, 16, 35, null, 0], [2, 3, 5, 59, 0, 0, 0, 1, 0, 22, 40, 50, 0], [2, 3, 5, 59, 0, 0, 1, 1, 0, 9, 40, 40, 0], [2, 3, 5, 59, 0, 1, 1, 1, 0, 6, 40, 40, 0], [2, 3, 5, 59, 0, 0, 0, 1, 0, 23, 40, 50, 0], [2, 3, 5, 59, 0, 0, 0, 1, 0, 23, 40, 40, 0], [2, 3, 5, 59, 0, 2, 0, 1, 0, 20, 35, null, 0], [2, 3, 5, 59, 0, 2, 0, 1, 0, 22, 35, null, 0], [2, 3, 5, 60, 0, 0, 0, 1, 0, 35, 35, 55, 0], [2, 3, 5, 60, 0, 0, 1, 1, 0, 4, 35, 39, 0], [2, 3, 5, 60, 0, 1, 1, 1, 0, 3, 35, 39, 0], [2, 3, 5, 60, 0, 2, 0, 1, 0, 18, 35, null, 0], [2, 3, 5, 61, 2, 0, 0, 1, 0, 13, 20, 24, 0], [2, 3, 5, 61, 2, 0, 1, 1, 0, 2, 20, 24, 0], [2, 3, 5, 61, 2, 1, 1, 1, 0, 2, 20, 20, 0], [2, 3, 5, 61, 2, 2, 0, 1, 0, 4, 20, null, 0], [2, 3, 5, 62, 0, 0, 0, 2, 0, 18, 30, 30, 0], [2, 3, 5, 62, 0, 0, 1, 2, 0, 2, 30, 30, 0], [2, 3, 5, 62, 0, 1, 1, 2, 0, 2, 30, 50, 0], [2, 3, 5, 62, 0, 2, 0, 2, 0, 8, 30, null, 0], [2, 4, 8, 63, 0, 0, 0, 0, 0, 24, 40, 40, 0], [2, 5, 9, 64, 0, 0, 0, 0, 0, 29, 35, 45, 0], [2, 5, 9, 64, 0, 0, 0, 0, 0, 27, 35, 35, 0], [2, 5, 9, 64, 0, 0, 0, 0, 0, 26, 35, 55, 0], [2, 5, 9, 64, 0, 0, 0, 0, 0, 28, 35, 39, 0], [2, 5, 9, 64, 0, 0, 0, 0, 0, 24, 35, 55, 0], [2, 5, 9, 64, 0, 0, 0, 0, 0, 30, 35, 45, 0], [2, 5, 9, 64, 0, 0, 0, 0, 0, 26, 35, 35, 0], [2, 5, 9, 64, 0, 0, 0, 0, 0, 27, 35, 35, 0], [2, 5, 9, 64, 0, 0, 0, 0, 0, 28, 35, 39, 0], [2, 5, 9, 64, 0, 2, 0, 0, 0, 30, 35, null, 0], [2, 5, 9, 64, 0, 2, 0, 0, 0, 31, 35, null, 0], [2, 5, 9, 65, 0, 0, 0, 0, 0, 31, 40, 50, 0], [2, 5, 9, 65, 0, 0, 0, 0, 0, 28, 40, 40, 0], [2, 5, 9, 65, 0, 0, 0, 0, 0, 27, 40, 50, 0], [2, 5, 9, 65, 0, 0, 0, 0, 0, 25, 40, 44, 0], [2, 5, 9, 65, 0, 0, 0, 0, 0, 26, 40, 44, 0], [2, 5, 9, 65, 0, 0, 0, 0, 0, 32, 40, 60, 0], [2, 5, 9, 65, 0, 2, 0, 0, 0, 25, 35, null, 0], [2, 5, 9, 65, 0, 2, 0, 0, 0, 24, 35, null, 0], [2, 5, 9, 66, 0, 0, 0, 0, 0, 28, 40, 40, 0], [2, 5, 9, 66, 0, 0, 0, 0, 0, 24, 40, 50, 0], [2, 5, 9, 66, 0, 0, 0, 0, 0, 24, 40, 40, 0], [2, 5, 9, 66, 0, 0, 0, 0, 0, 27, 40, 40, 0], [2, 5, 9, 66, 0, 2, 0, 0, 0, 14, 35, null, 0], [2, 5, 9, 66, 0, 2, 0, 0, 0, 17, 35, null, 0], [2, 5, 9, 67, 0, 0, 0, 1, 0, 15, 30, 30, 0], [2, 5, 9, 67, 0, 0, 0, 1, 0, 18, 30, 30, 0], [2, 5, 9, 67, 0, 2, 0, 1, 0, 9, 30, null, 0], [2, 5, 9, 68, 0, 0, 0, 1, 0, 25, 30, 40, 0], [2, 5, 9, 68, 0, 2, 0, 1, 0, 5, 30, null, 0], [2, 5, 9, 69, 2, 0, 0, 1, 0, 18, 30, 50, 1], [2, 5, 9, 69, 2, 2, 0, 1, 0, 3, 30, null, 1], [2, 5, 9, 70, 3, 0, 0, 1, 0, 5, 10, 30, 0], [2, 5, 9, 71, 2, 0, 0, 2, 0, 4, 30, 50, 1], [2, 5, 9, 71, 2, 2, 0, 2, 0, 1, 30, null, 1], [2, 5, 9, 72, 0, 0, 0, 0, 0, 14, 25, 25, 0], [2, 5, 9, 72, 0, 0, 0, 0, 0, 16, 25, 25, 0], [2, 5, 9, 72, 0, 0, 0, 0, 0, 16, 25, 25, 0], [2, 5, 9, 72, 0, 0, 0, 0, 0, 18, 25, 25, 0], [2, 5, 9, 72, 0, 2, 0, 0, 0, 11, 25, null, 0], [2, 5, 9, 72, 0, 2, 0, 0, 0, 11, 25, null, 0], [2, 5, 9, 73, 0, 0, 0, 0, 0, 16, 25, 25, 0], [2, 5, 9, 73, 0, 0, 0, 0, 0, 16, 25, 25, 0], [2, 5, 9, 73, 0, 2, 0, 0, 0, 7, 25, null, 0], [2, 3, 7, 75, 0, 0, 0, 1, 0, 38, 45, 49, 0], [2, 3, 7, 75, 0, 0, 1, 1, 0, 25, 45, 55, 0], [2, 3, 7, 75, 0, 1, 1, 1, 0, 14, 45, 65, 0], [2, 3, 7, 75, 0, 0, 0, 1, 0, 38, 45, 45, 0], [2, 3, 7, 75, 0, 0, 0, 1, 0, 42, 45, 45, 0], [2, 3, 7, 75, 0, 0, 0, 1, 0, 34, 45, 55, 0], [2, 3, 7, 75, 0, 2, 0, 1, 0, 23, 35, null, 0], [2, 3, 7, 75, 0, 2, 0, 1, 0, 27, 35, null, 0], [2, 3, 7, 75, 0, 2, 0, 1, 0, 25, 35, null, 0], [2, 3, 7, 75, 0, 2, 0, 1, 0, 21, 35, null, 0], [2, 3, 7, 76, 0, 0, 0, 1, 0, 27, 35, 35, 0], [2, 3, 7, 76, 0, 0, 1, 1, 0, 9, 35, 35, 0], [2, 3, 7, 76, 0, 1, 1, 1, 0, 6, 35, 45, 0], [2, 3, 7, 76, 0, 0, 0, 1, 0, 26, 35, 35, 0], [2, 3, 7, 76, 0, 2, 0, 1, 0, 21, 35, null, 0], [2, 3, 7, 76, 0, 2, 0, 1, 0, 22, 35, null, 0], [2, 3, 7, 112, 0, 0, 0, 1, 0, 21, 30, 30, 0], [2, 3, 7, 112, 0, 0, 1, 1, 0, 5, 30, 30, 0], [2, 3, 7, 112, 0, 1, 1, 1, 0, 5, 30, 34, 0], [2, 3, 7, 112, 0, 2, 0, 1, 0, 12, 30, null, 0], [2, 3, 7, 112, 0, 2, 0, 1, 0, 13, 30, null, 0], [2, 1, 3, 77, 0, 0, 0, 0, 0, 45, 60, 60, 0], [2, 1, 3, 77, 0, 0, 0, 0, 0, 46, 60, 64, 0], [2, 1, 3, 77, 0, 0, 0, 0, 0, 40, 60, 60, 0], [2, 1, 3, 77, 0, 0, 0, 0, 0, 38, 60, 60, 0], [2, 1, 3, 77, 0, 0, 0, 0, 0, 41, 60, 70, 0], [2, 1, 3, 78, 4, 0, 0, 0, 0, 23, 24, 44, 0], [2, 1, 3, 78, 4, 0, 0, 0, 0, 22, 24, 34, 0], [2, 1, 3, 78, 4, 0, 0, 0, 0, 19, 24, 34, 0], [2, 1, 3, 78, 4, 0, 0, 0, 0, 23, 24, 28, 0], [2, 1, 3, 78, 4, 0, 0, 0, 0, 24, 24, 24, 0], [2, 1, 3, 78, 4, 0, 0, 0, 0, 19, 24, 34, 0], [2, 1, 3, 78, 4, 0, 0, 0, 0, 22, 24, 28, 0], [2, 1, 3, 78, 4, 0, 0, 0, 0, 20, 24, 24, 0], [2, 1, 3, 78, 4, 0, 0, 0, 0, 21, 24, 44, 0], [2, 1, 3, 78, 4, 0, 0, 0, 0, 22, 24, 34, 0], [2, 1, 3, 78, 4, 0, 0, 0, 0, 23, 24, 24, 0], [2, 1, 3, 79, 0, 0, 0, 0, 0, 39, 60, 80, 0], [2, 1, 3, 79, 0, 0, 0, 0, 0, 41, 60, 60, 0], [2, 1, 3, 79, 0, 0, 0, 0, 0, 48, 60, 60, 0], [2, 1, 3, 80, 0, 0, 0, 1, 0, 15, 30, 40, 0], [2, 1, 3, 80, 0, 0, 0, 1, 0, 14, 30, 40, 0], [2, 1, 4, 81, 0, 0, 0, 0, 0, 35, 40, 44, 0], [2, 1, 4, 81, 0, 0, 1, 0, 0, 26, 40, 40, 0], [2, 1, 4, 81, 0, 1, 1, 0, 0, 33, 40, 40, 0], [2, 1, 4, 81, 0, 0, 0, 0, 0, 40, 40, 50, 0], [2, 1, 4, 81, 0, 0, 1, 0, 0, 27, 40, 40, 0], [2, 1, 4, 81, 0, 0, 0, 0, 0, 40, 40, 44, 0], [2, 1, 4, 81, 0, 0, 0, 0, 0, 40, 40, 50, 0], [2, 1, 4, 81, 0, 0, 0, 0, 0, 33, 40, 40, 0], [2, 1, 4, 81, 0, 0, 0, 0, 0, 31, 40, 40, 0], [2, 1, 4, 81, 0, 0, 0, 0, 0, 35, 40, 50, 0], [2, 1, 4, 81, 0, 0, 0, 0, 0, 40, 40, 60, 0], [2, 1, 4, 81, 0, 0, 0, 0, 0, 35, 40, 60, 0], [2, 1, 4, 81, 0, 0, 0, 0, 0, 36, 40, 40, 0], [2, 1, 4, 81, 0, 0, 0, 0, 0, 36, 40, 40, 0], [2, 1, 4, 81, 0, 0, 0, 0, 0, 40, 40, 60, 0], [2, 1, 4, 81, 0, 0, 0, 0, 0, 40, 40, 44, 0], [2, 1, 4, 81, 0, 0, 0, 0, 0, 38, 40, 60, 0], [2, 1, 4, 81, 0, 0, 0, 0, 0, 30, 40, 50, 0], [2, 1, 4, 81, 0, 2, 0, 0, 0, 25, 35, null, 0], [2, 1, 4, 81, 0, 2, 0, 0, 0, 24, 35, null, 0], [2, 1, 4, 81, 0, 2, 0, 0, 0, 28, 35, null, 0], [2, 1, 4, 81, 0, 2, 0, 0, 0, 28, 35, null, 0], [2, 1, 4, 82, 0, 0, 0, 0, 0, 29, 40, 40, 0], [2, 1, 4, 82, 0, 0, 1, 0, 0, 20, 40, 44, 0], [2, 1, 4, 82, 0, 1, 1, 0, 0, 26, 40, 50, 0], [2, 1, 4, 82, 0, 0, 0, 0, 0, 30, 40, 50, 0], [2, 1, 4, 82, 0, 0, 1, 0, 0, 19, 40, 40, 0], [2, 1, 4, 82, 0, 0, 0, 0, 0, 27, 40, 40, 0], [2, 1, 4, 82, 0, 0, 0, 0, 0, 34, 40, 60, 0], [2, 1, 4, 82, 0, 0, 0, 0, 0, 34, 40, 50, 0], [2, 1, 4, 82, 0, 0, 0, 0, 0, 30, 40, 40, 0], [2, 1, 4, 82, 0, 0, 0, 0, 0, 30, 40, 60, 0], [2, 1, 4, 82, 0, 0, 0, 0, 0, 31, 40, 50, 0], [2, 1, 4, 82, 0, 0, 0, 0, 0, 29, 40, 60, 0], [2, 1, 4, 82, 0, 0, 0, 0, 0, 33, 40, 60, 0], [2, 1, 4, 82, 0, 0, 0, 0, 0, 34, 40, 44, 0], [2, 1, 4, 82, 0, 0, 0, 0, 0, 29, 40, 50, 0], [2, 1, 4, 82, 0, 2, 0, 0, 0, 20, 35, null, 0], [2, 1, 4, 82, 0, 2, 0, 0, 0, 20, 35, null, 0], [2, 1, 4, 82, 0, 2, 0, 0, 0, 19, 35, null, 0], [2, 1, 4, 83, 0, 0, 0, 0, 0, 35, 40, 40, 0], [2, 1, 4, 83, 0, 0, 1, 0, 0, 18, 40, 50, 0], [2, 1, 4, 83, 0, 1, 1, 0, 0, 12, 40, 40, 0], [2, 1, 4, 83, 0, 0, 0, 0, 0, 32, 40, 40, 0], [2, 1, 4, 83, 0, 0, 0, 0, 0, 34, 40, 60, 0], [2, 1, 4, 83, 0, 0, 0, 0, 0, 32, 40, 50, 0], [2, 1, 4, 83, 0, 0, 0, 0, 0, 35, 40, 44, 0], [2, 1, 4, 83, 0, 0, 0, 0, 0, 32, 40, 50, 0], [2, 1, 4, 83, 0, 0, 0, 0, 0, 35, 40, 40, 0], [2, 1, 4, 83, 0, 2, 0, 0, 0, 20, 35, null, 0], [2, 1, 4, 83, 0, 2, 0, 0, 0, 19, 35, null, 0], [2, 1, 4, 84, 0, 0, 0, 0, 0, 23, 40, 60, 0], [2, 1, 4, 84, 0, 0, 1, 0, 0, 14, 40, 60, 0], [2, 1, 4, 84, 0, 1, 1, 0, 0, 9, 40, 40, 0], [2, 1, 4, 84, 0, 0, 0, 0, 0, 29, 40, 50, 0], [2, 1, 4, 84, 0, 0, 0, 0, 0, 23, 40, 50, 0], [2, 1, 4, 84, 0, 2, 0, 0, 0, 12, 35, null, 0], [2, 1, 4, 85, 0, 0, 0, 0, 0, 34, 45, 49, 0], [2, 1, 4, 85, 0, 0, 1, 0, 0, 23, 45, 45, 0], [2, 1, 4, 85, 0, 1, 1, 0, 0, 29, 45, 45, 0], [2, 1, 4, 85, 0, 0, 0, 0, 0, 33, 45, 45, 0], [2, 1, 4, 85, 0, 0, 1, 0, 0, 21, 45, 55, 0], [2, 1, 4, 85, 0, 0, 0, 0, 0, 31, 45, 49, 0], [2, 1, 4, 85, 0, 0, 0, 0, 0, 31, 45, 45, 0], [2, 1, 4, 85, 0, 0, 0, 0, 0, 37, 45, 45, 0], [2, 1, 4, 85, 0, 0, 0, 0, 0, 36, 45, 49, 0], [2, 1, 4, 85, 0, 0, 0, 0, 0, 31, 45, 55, 0], [2, 1, 4, 85, 0, 2, 0, 0, 0, 21, 35, null, 0], [2, 1, 4, 85, 0, 2, 0, 0, 0, 26, 35, null, 0], [2, 1, 4, 86, 0, 0, 0, 1, 0, 18, 30, 30, 0], [2, 1, 4, 86, 0, 0, 1, 1, 0, 4, 30, 30, 0], [2, 1, 4, 86, 0, 1, 1, 1, 0, 3, 30, 30, 0], [2, 1, 4, 86, 0, 0, 0, 1, 0, 20, 30, 40, 0], [2, 1, 4, 86, 0, 2, 0, 1, 0, 11, 30, null, 0], [2, 1, 4, 87, 3, 0, 0, 1, 0, 4, 10, 20, 0], [2, 5, 10, 88, 0, 0, 0, 0, 0, 23, 24, 24, 0], [2, 5, 10, 88, 0, 0, 1, 0, 0, 18, 24, 24, 0], [2, 5, 10, 88, 0, 1, 1, 0, 0, 16, 24, 34, 0], [2, 5, 10, 88, 0, 0, 0, 0, 0, 24, 24, 28, 0], [2, 5, 10, 88, 0, 0, 1, 0, 0, 19, 24, 24, 0], [2, 5, 10, 88, 0, 1, 1, 0, 0, 17, 24, 28, 0], [2, 5, 10, 88, 0, 0, 0, 0, 0, 19, 24, 44, 0], [2, 5, 10, 88, 0, 0, 1, 0, 0, 19, 24, 34, 0], [2, 5, 10, 88, 0, 0, 0, 0, 0, 21, 24, 24, 0], [2, 5, 10, 88, 0, 0, 0, 0, 0, 23, 24, 44, 0], [2, 5, 10, 88, 0, 0, 0, 0, 0, 22, 24, 24, 0], [2, 5, 10, 88, 0, 0, 0, 0, 0, 22, 24, 24, 0], [2, 5, 10, 88, 0, 0, 0, 0, 0, 21, 24, 34, 0], [2, 5, 10, 88, 0, 0, 0, 0, 0, 19, 24, 34, 0], [2, 5, 10, 88, 0, 0, 0, 0, 0, 23, 24, 28, 0], [2, 5, 10, 88, 0, 0, 0, 0, 0, 24, 24, 24, 0], [2, 5, 10, 88, 0, 2, 0, 0, 0, 21, 24, null, 0], [2, 5, 10, 88, 0, 2, 0, 0, 0, 18, 24, null, 0], [2, 5, 10, 88, 0, 2, 0, 0, 0, 19, 24, null, 0], [2, 5, 10, 88, 0, 2, 0, 0, 0, 20, 24, null, 0], [2, 5, 10, 88, 0, 2, 0, 0, 0, 18, 24, null, 0], [2, 5, 10, 88, 0, 2, 0, 0, 0, 18, 24, null, 0], [2, 5, 10, 88, 0, 2, 0, 0, 0, 18, 24, null, 0], [2, 5, 10, 89, 0, 0, 0, 0, 0, 27, 30, 30, 0], [2, 5, 10, 89, 0, 0, 1, 0, 0, 11, 30, 50, 0], [2, 5, 10, 89, 0, 1, 1, 0, 0, 7, 30, 34, 0], [2, 5, 10, 89, 0, 0, 0, 0, 0, 27, 30, 30, 0], [2, 5, 10, 89, 0, 0, 0, 0, 0, 27, 30, 34, 0], [2, 5, 10, 89, 0, 2, 0, 0, 0, 14, 30, null, 0], [2, 5, 10, 89, 0, 2, 0, 0, 0, 16, 30, null, 0], [2, 5, 10, 90, 0, 0, 0, 1, 0, 12, 25, 35, 0], [2, 5, 10, 90, 0, 0, 1, 1, 0, 4, 25, 45, 0], [2, 5, 10, 90, 0, 1, 1, 1, 0, 2, 25, 35, 0], [2, 5, 10, 90, 0, 0, 0, 1, 0, 13, 25, 25, 0], [2, 5, 10, 90, 0, 2, 0, 1, 0, 16, 25, null, 0], [2, 5, 10, 91, 2, 0, 0, 2, 0, 8, 15, 15, 0], [2, 5, 10, 91, 2, 0, 1, 2, 0, 2, 15, 19, 0], [2, 5, 10, 91, 2, 1, 1, 2, 0, 1, 15, 15, 0], [2, 5, 10, 91, 2, 2, 0, 2, 0, 5, 15, null, 0], [2, 0, 0, 92, 0, 0, 0, 0, 0, 46, 50, 54, 0], [2, 0, 0, 92, 0, 0, 1, 0, 0, 25, 50, 70, 0], [2, 0, 0, 92, 0, 1, 1, 0, 0, 16, 50, 60, 0], [2, 0, 0, 92, 0, 0, 0, 0, 0, 39, 50, 60, 0], [2, 0, 0, 92, 0, 0, 0, 0, 0, 42, 50, 70, 0], [2, 0, 0, 92, 0, 0, 0, 0, 0, 42, 50, 60, 0], [2, 0, 0, 92, 0, 0, 0, 0, 0, 41, 50, 50, 0], [2, 0, 0, 92, 0, 2, 0, 0, 0, 31, 35, null, 0], [2, 0, 0, 92, 0, 2, 0, 0, 0, 28, 35, null, 0], [2, 0, 0, 92, 0, 2, 0, 0, 0, 27, 35, null, 0], [2, 0, 0, 92, 0, 2, 0, 0, 0, 27, 35, null, 0], [2, 0, 0, 92, 0, 2, 0, 0, 0, 25, 35, null, 0], [2, 0, 0, 92, 0, 2, 0, 0, 0, 29, 35, null, 0], [2, 0, 0, 93, 0, 0, 0, 0, 0, 24, 40, 60, 0], [2, 0, 0, 93, 0, 0, 1, 0, 0, 14, 40, 50, 0], [2, 0, 0, 93, 0, 1, 1, 0, 0, 9, 40, 40, 0], [2, 0, 0, 93, 0, 0, 0, 0, 0, 27, 40, 40, 0], [2, 0, 0, 93, 0, 0, 0, 0, 0, 28, 40, 40, 0], [2, 0, 0, 93, 0, 2, 0, 0, 0, 17, 35, null, 0], [2, 0, 0, 93, 0, 2, 0, 0, 0, 18, 35, null, 0], [2, 0, 0, 94, 0, 0, 0, 1, 0, 18, 35, 39, 0], [2, 0, 0, 94, 0, 0, 1, 1, 0, 7, 35, 45, 0], [2, 0, 0, 94, 0, 1, 1, 1, 0, 5, 35, 45, 0], [2, 0, 0, 94, 0, 0, 0, 1, 0, 18, 35, 35, 0], [2, 0, 0, 94, 0, 2, 0, 1, 0, 30, 35, null, 0], [2, 0, 11, 95, 0, 0, 0, 0, 0, 26, 30, 34, 0], [2, 0, 11, 95, 0, 0, 1, 0, 0, 18, 30, 50, 0], [2, 0, 11, 95, 0, 1, 1, 0, 0, 10, 30, 40, 0], [2, 0, 11, 95, 0, 0, 0, 0, 0, 24, 30, 30, 0], [2, 0, 11, 95, 0, 0, 0, 0, 0, 24, 30, 40, 0], [2, 0, 11, 95, 0, 0, 0, 0, 0, 25, 30, 30, 0], [2, 0, 11, 95, 0, 2, 0, 0, 0, 20, 30, null, 0], [2, 0, 11, 95, 0, 2, 0, 0, 0, 21, 30, null, 0], [2, 0, 11, 95, 0, 2, 0, 0, 0, 17, 30, null, 0], [2, 0, 11, 95, 0, 2, 0, 0, 0, 17, 30, null, 0], [2, 0, 11, 96, 0, 0, 0, 1, 0, 18, 30, 30, 0], [2, 0, 11, 96, 0, 0, 1, 1, 0, 10, 30, 30, 0], [2, 0, 11, 96, 0, 1, 1, 1, 0, 5, 30, 30, 0], [2, 0, 11, 96, 0, 0, 0, 1, 0, 18, 30, 50, 0], [2, 0, 11, 96, 0, 0, 0, 1, 0, 19, 30, 50, 0], [2, 0, 11, 96, 0, 2, 0, 1, 0, 21, 30, null, 0], [2, 0, 11, 96, 0, 2, 0, 1, 0, 22, 30, null, 0], [2, 0, 11, 97, 0, 0, 0, 1, 0, 19, 30, 30, 0], [2, 0, 11, 97, 0, 0, 1, 1, 0, 10, 30, 50, 0], [2, 0, 11, 97, 0, 1, 1, 1, 0, 7, 30, 30, 0], [2, 0, 11, 97, 0, 2, 0, 1, 0, 26, 30, null, 0], [2, 0, 11, 97, 0, 2, 0, 1, 0, 23, 30, null, 0], [2, 0, 11, 98, 0, 0, 0, 1, 0, 19, 30, 40, 0], [2, 0, 11, 98, 0, 0, 1, 1, 0, 9, 30, 40, 0], [2, 0, 11, 98, 0, 1, 1, 1, 0, 6, 30, 50, 0], [2, 0, 11, 98, 0, 0, 0, 1, 0, 20, 30, 30, 0], [2, 0, 11, 98, 0, 2, 0, 1, 0, 19, 30, null, 0], [2, 0, 11, 98, 0, 2, 0, 1, 0, 14, 30, null, 0], [2, 0, 11, 99, 2, 0, 0, 1, 0, 21, 25, 25, 0], [2, 0, 11, 99, 2, 0, 1, 1, 0, 7, 25, 35, 0], [2, 0, 11, 99, 2, 1, 1, 1, 0, 4, 25, 45, 0], [2, 0, 11, 99, 2, 2, 0, 1, 0, 19, 25, null, 0], [2, 0, 11, 99, 2, 2, 0, 1, 0, 22, 25, null, 0], [2, 0, 11, 101, 0, 0, 0, 2, 0, 14, 25, 45, 0], [2, 0, 11, 101, 0, 0, 1, 2, 0, 4, 25, 29, 0], [2, 0, 11, 101, 0, 1, 1, 2, 0, 2, 25, 35, 0], [2, 0, 11, 101, 0, 0, 0, 2, 0, 15, 25, 45, 0], [2, 0, 11, 101, 0, 2, 0, 2, 0, 20, 25, null, 0], [2, 0, 11, 102, 0, 0, 0, 2, 0, 21, 25, 25, 0], [2, 0, 11, 102, 0, 0, 1, 2, 0, 3, 25, 45, 0], [2, 0, 11, 102, 0, 1, 1, 2, 0, 2, 25, 29, 0], [2, 0, 11, 102, 0, 2, 0, 2, 0, 17, 25, null, 0], [2, 5, 10, 103, 0, 0, 0, 0, 0, 22, 24, 24, 0], [2, 5, 10, 103, 0, 0, 1, 0, 0, 20, 24, 24, 0], [2, 5, 10, 103, 0, 1, 1, 0, 0, 20, 24, 34, 0], [2, 5, 10, 103, 0, 0, 0, 0, 0, 21, 24, 34, 0], [2, 5, 10, 103, 0, 0, 1, 0, 0, 21, 24, 24, 0], [2, 5, 10, 103, 0, 1, 1, 0, 0, 21, 24, 24, 0], [2, 5, 10, 103, 0, 0, 0, 0, 0, 23, 24, 24, 0], [2, 5, 10, 103, 0, 0, 1, 0, 0, 18, 24, 34, 0], [2, 5, 10, 103, 0, 0, 0, 0, 0, 19, 24, 34, 0], [2, 5, 10, 103, 0, 0, 0, 0, 0, 21, 24, 28, 0], [2, 5, 10, 103, 0, 0, 0, 0, 0, 23, 24, 28, 0], [2, 5, 10, 103, 0, 0, 0, 0, 0, 19, 24, 24, 0], [2, 5, 10, 103, 0, 0, 0, 0, 0, 21, 24, 34, 0], [2, 5, 10, 103, 0, 0, 0, 0, 0, 21, 24, 24, 0], [2, 5, 10, 103, 0, 0, 0, 0, 0, 21, 24, 24, 0], [2, 5, 10, 103, 0, 0, 0, 0, 0, 19, 24, 28, 0], [2, 5, 10, 103, 0, 0, 0, 0, 0, 23, 24, 34, 0], [2, 5, 10, 103, 0, 0, 0, 0, 0, 22, 24, 28, 0], [2, 5, 10, 103, 0, 0, 0, 0, 0, 21, 24, 34, 0], [2, 5, 10, 103, 0, 0, 0, 0, 0, 19, 24, 24, 0], [2, 5, 10, 103, 0, 0, 0, 0, 0, 22, 24, 24, 0], [2, 5, 10, 103, 0, 0, 0, 0, 0, 18, 24, 28, 0], [2, 5, 10, 103, 0, 0, 0, 0, 0, 24, 24, 34, 0], [2, 5, 10, 103, 0, 0, 0, 0, 0, 22, 24, 24, 0], [2, 5, 10, 103, 0, 0, 0, 0, 0, 18, 24, 28, 0], [2, 5, 10, 103, 0, 2, 0, 0, 0, 22, 24, null, 0], [2, 5, 10, 103, 0, 2, 0, 0, 0, 22, 24, null, 0], [2, 5, 10, 103, 0, 2, 0, 0, 0, 22, 24, null, 0], [2, 5, 10, 103, 0, 2, 0, 0, 0, 20, 24, null, 0], [2, 5, 10, 103, 0, 2, 0, 0, 0, 23, 24, null, 0], [2, 5, 10, 103, 0, 2, 0, 0, 0, 23, 24, null, 0], [2, 5, 10, 103, 0, 2, 0, 0, 0, 20, 24, null, 0], [2, 5, 10, 103, 0, 2, 0, 0, 0, 22, 24, null, 0], [2, 5, 10, 103, 0, 2, 0, 0, 0, 22, 24, null, 0], [2, 5, 10, 103, 0, 2, 0, 0, 0, 20, 24, null, 0], [2, 5, 10, 104, 0, 0, 0, 0, 0, 18, 24, 34, 0], [2, 5, 10, 104, 0, 0, 1, 0, 0, 20, 24, 44, 0], [2, 5, 10, 104, 0, 1, 1, 0, 0, 16, 24, 24, 0], [2, 5, 10, 104, 0, 0, 0, 0, 0, 23, 24, 44, 0], [2, 5, 10, 104, 0, 0, 1, 0, 0, 17, 24, 34, 0], [2, 5, 10, 104, 0, 1, 1, 0, 0, 17, 24, 44, 0], [2, 5, 10, 104, 0, 0, 0, 0, 0, 18, 24, 24, 0], [2, 5, 10, 104, 0, 0, 1, 0, 0, 20, 24, 24, 0], [2, 5, 10, 104, 0, 1, 1, 0, 0, 17, 24, 28, 0], [2, 5, 10, 104, 0, 0, 0, 0, 0, 20, 24, 34, 0], [2, 5, 10, 104, 0, 0, 1, 0, 0, 16, 24, 28, 0], [2, 5, 10, 104, 0, 0, 0, 0, 0, 22, 24, 24, 0], [2, 5, 10, 104, 0, 0, 0, 0, 0, 21, 24, 24, 0], [2, 5, 10, 104, 0, 0, 0, 0, 0, 21, 24, 24, 0], [2, 5, 10, 104, 0, 0, 0, 0, 0, 21, 24, 34, 0], [2, 5, 10, 104, 0, 0, 0, 0, 0, 20, 24, 28, 0], [2, 5, 10, 104, 0, 0, 0, 0, 0, 21, 24, 34, 0], [2, 5, 10, 104, 0, 0, 0, 0, 0, 23, 24, 24, 0], [2, 5, 10, 104, 0, 0, 0, 0, 0, 18, 24, 44, 0], [2, 5, 10, 104, 0, 0, 0, 0, 0, 21, 24, 34, 0], [2, 5, 10, 104, 0, 0, 0, 0, 0, 22, 24, 28, 0], [2, 5, 10, 104, 0, 0, 0, 0, 0, 21, 24, 34, 0], [2, 5, 10, 104, 0, 0, 0, 0, 0, 20, 24, 28, 0], [2, 5, 10, 104, 0, 0, 0, 0, 0, 21, 24, 34, 0], [2, 5, 10, 104, 0, 0, 0, 0, 0, 18, 24, 44, 0], [2, 5, 10, 104, 0, 0, 0, 0, 0, 20, 24, 24, 0], [2, 5, 10, 104, 0, 2, 0, 0, 0, 23, 24, null, 0], [2, 5, 10, 104, 0, 2, 0, 0, 0, 22, 24, null, 0], [2, 5, 10, 104, 0, 2, 0, 0, 0, 22, 24, null, 0], [2, 5, 10, 104, 0, 2, 0, 0, 0, 22, 24, null, 0], [2, 5, 10, 104, 0, 2, 0, 0, 0, 22, 24, null, 0], [2, 5, 10, 104, 0, 2, 0, 0, 0, 22, 24, null, 0], [2, 5, 10, 104, 0, 2, 0, 0, 0, 24, 24, null, 0], [2, 5, 10, 104, 0, 2, 0, 0, 0, 22, 24, null, 0], [2, 5, 10, 105, 0, 0, 0, 0, 0, 24, 25, 25, 0], [2, 5, 10, 105, 0, 0, 1, 0, 0, 19, 25, 25, 0], [2, 5, 10, 105, 0, 1, 1, 0, 0, 16, 25, 45, 0], [2, 5, 10, 105, 0, 0, 0, 0, 0, 22, 25, 45, 0], [2, 5, 10, 105, 0, 0, 0, 0, 0, 25, 25, 29, 0], [2, 5, 10, 105, 0, 0, 0, 0, 0, 22, 25, 35, 0], [2, 5, 10, 105, 0, 0, 0, 0, 0, 21, 25, 45, 0], [2, 5, 10, 105, 0, 0, 0, 0, 0, 23, 25, 45, 0], [2, 5, 10, 105, 0, 2, 0, 0, 0, 17, 25, null, 0], [2, 5, 10, 105, 0, 2, 0, 0, 0, 14, 25, null, 0], [2, 5, 10, 105, 0, 2, 0, 0, 0, 14, 25, null, 0], [2, 5, 10, 106, 0, 0, 0, 1, 0, 17, 22, 26, 0], [2, 5, 10, 106, 0, 0, 1, 1, 0, 6, 22, 22, 0], [2, 5, 10, 106, 0, 1, 1, 1, 0, 4, 22, 26, 0], [2, 5, 10, 106, 0, 0, 0, 1, 0, 19, 22, 26, 0], [2, 5, 10, 106, 0, 0, 0, 1, 0, 19, 22, 22, 0], [2, 5, 10, 106, 0, 2, 0, 1, 0, 10, 22, null, 0], [2, 5, 10, 106, 0, 2, 0, 1, 0, 10, 22, null, 0], [2, 5, 10, 107, 0, 0, 0, 1, 0, 14, 20, 30, 0], [2, 5, 10, 107, 0, 0, 1, 1, 0, 3, 20, 20, 0], [2, 5, 10, 107, 0, 1, 1, 1, 0, 2, 20, 24, 0], [2, 5, 10, 107, 0, 0, 0, 1, 0, 14, 20, 20, 0], [2, 5, 10, 107, 0, 2, 0, 1, 0, 12, 20, null, 0], [2, 5, 10, 108, 2, 0, 0, 1, 0, 12, 15, 19, 0], [2, 5, 10, 108, 2, 0, 1, 1, 0, 3, 15, 15, 0], [2, 5, 10, 108, 2, 1, 1, 1, 0, 2, 15, 15, 0], [2, 5, 10, 108, 2, 2, 0, 1, 0, 5, 15, null, 0], [2, 5, 10, 109, 3, 0, 0, 1, 0, 7, 10, 30, 0], [2, 5, 10, 109, 3, 0, 0, 1, 0, 4, 10, 30, 0]], "settings": {"defaultFill": 0.85, "defaultGrowth": 0, "excludeColleges": ["Not stated", "Graduate Studies"], "excludeTypes": ["PRA"], "labsByDefault": true, "maxFill": 1.0, "maxGrowth": 0.1, "maxSwing": 0.25, "minFill": 0.6, "season": "Fall", "years": 3}, "terms": [{"pulled": "2024-12-20", "role": "completed", "season": "Fall", "term": "Fall 2024", "year": 2024}, {"pulled": "2025-12-19", "role": "completed", "season": "Fall", "term": "Fall 2025", "year": 2025}, {"pulled": "2026-11-06", "role": "inSession", "season": "Fall", "term": "Fall 2026", "year": 2026}], "titles": {"BHVR-1010": "Why People Do What They Do", "BHVR-2030": "Growing Up: Childhood to Adulthood", "BHVR-2060": "Research Methods in Behavior", "BHVR-3050": "Memory and Thinking", "BHVR-3080": "Social Behavior", "BHVR-4060": "Senior Seminar in Behavior", "BHVR-4960": "Field Practicum", "BIOS-1040": "Living Systems I", "BIOS-1041": "Living Systems I Laboratory", "BIOS-1050": "Living Systems II", "BIOS-1051": "Living Systems II Laboratory", "BIOS-2080": "Cells and Heredity", "BIOS-3040": "Animal Behavior in the Field", "BIOS-3090": "Plant Ecology", "BIOS-4070": "Senior Research Seminar", "BIOS-4960": "Field Practicum", "BIOS-5040": "Topics in Population Biology", "BLTE-1020": "Reading the Built World", "BLTE-2010": "Building Materials and Methods", "BLTE-2050": "Estimating and Bidding", "BLTE-3030": "Site Planning", "BLTE-3060": "Sequencing a Build", "BLTE-4040": "Building Project Capstone", "BLTE-4960": "Field Practicum", "CHMS-1030": "Chemical Principles I", "CHMS-1031": "Chemical Principles I Laboratory", "CHMS-1040": "Chemical Principles II", "CHMS-1041": "Chemical Principles II Laboratory", "CHMS-2050": "Carbon Chemistry I", "CHMS-3070": "Instrumental Methods", "CHMS-4960": "Field Practicum", "CMPS-1010": "Programming Foundations", "CMPS-2030": "Data Structures in Practice", "CMPS-3040": "Building Web Applications", "CMPS-3080": "Machine Learning Basics", "CMPS-4090": "Software Studio Capstone", "CMPS-5050": "Graduate Topics in Computing", "ECOS-1010": "How Markets Work", "ECOS-1020": "The Economy as a Whole", "ECOS-3030": "Economics of Cities", "ECOS-3060": "Game Theory for Decisions", "ECOS-4960": "Field Practicum", "ENGN-1010": "Engineering by Design", "ENGN-1011": "Design Studio Laboratory", "ENGN-2020": "Statics in Practice", "ENGN-2040": "Circuits and Sensors", "ENGN-3010": "Fluids and Heat", "ENGN-3050": "Materials and Manufacturing", "ENGN-3070": "Machine Design", "ENGN-4090": "Senior Design Studio", "ENGN-4960": "Field Practicum", "ENTR-1010": "The World of Enterprise", "ENTR-2040": "Analytics for Business Decisions", "ENTR-3010": "Leading People and Teams", "ENTR-3030": "Starting a Venture", "ENTR-4050": "Enterprise Strategy Capstone", "ENTR-4960": "Field Practicum", "ENTR-5010": "Graduate Leadership Lab", "ERTH-1020": "Planet Earth and Its Climate", "ERTH-3060": "Rivers and Watersheds", "FNCE-2010": "Money and Personal Finance", "FNCE-3020": "Valuing a Business", "FNCE-3050": "Banks and Credit", "FNCE-4080": "Portfolio Practicum Seminar", "FNCE-5030": "Graduate Corporate Valuation", "GENL-1000": "Campus Orientation", "LITS-1030": "Reading the Short Story", "LITS-2010": "Great Books of the Ancient World", "LITS-2050": "Myth and Memory", "LITS-3020": "The Graphic Novel", "LITS-3070": "Literature of the Sea", "LITS-4200": "Seminar in Narrative Theory", "LITS-4960": "Field Practicum", "LITS-5200": "Graduate Seminar in Narrative Theory", "LNGS-1060": "Beginning Portuguese I", "LNGS-1070": "Beginning Portuguese II", "LNGS-2060": "Intermediate Portuguese", "MRKT-3010": "Reaching Customers", "MRKT-3040": "Brand Storytelling", "MRKT-3070": "Marketing with Data", "PHYX-1010": "Motion and Energy", "PHYX-1011": "Motion and Energy Laboratory", "PHYX-2020": "Waves, Light and Fields", "PHYX-3010": "Modern Physics", "QUAN-1010": "Quantitative Reasoning", "QUAN-1040": "Functions and Models", "QUAN-2010": "Calculus with Applications I", "QUAN-2020": "Calculus with Applications II", "QUAN-2050": "Data and Chance", "QUAN-3050": "Linear Models", "QUAN-4960": "Field Practicum", "RHET-1050": "Speaking to Persuade", "RHET-2060": "Argument and Evidence", "RHET-3080": "Rhetoric of Public Life", "RHET-5010": "Graduate Studies in Rhetoric", "SOCS-1010": "Society and Its Groups", "SOCS-2040": "Families in a Changing World", "SOCS-3060": "Inequality and Opportunity", "TCHG-2010": "Becoming a Teacher", "TCHG-3020": "Planning for Every Learner", "TCHG-3040": "Reading Across the Grades", "TCHG-3070": "Classroom Assessment", "TCHG-4030": "Classroom Community Seminar", "TCHG-4960": "Field Practicum", "TCHG-5020": "Graduate Studies in Curriculum", "TCHG-5060": "Leading School Change", "WRIT-1010": "Academic Writing Workshop", "WRIT-1020": "Writing from Sources", "WRIT-2040": "Writing for the Workplace", "WRIT-3010": "Editing and Style", "WRIT-3050": "Writing Digital Stories", "WRIT-4090": "Portfolio Seminar in Writing", "WRIT-4960": "Field Practicum"}};
+const FILTERS = [["col","All colleges"],["dep","All departments"],["cmp","All campuses"],["mod","All modalities"],["lvl","All levels"]];
+const F = {col:"", dep:"", cmp:"", mod:"", lvl:""};
+const K = {fill:0.85, growth:0, bump:0.10, labs:true, trend:"recent", places:true};
+const SORT = {key:"crs", dir:1};
+let CFG, ROWS, LIST = [], PLANNED = [], Q = "";
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = x => x == null || !isFinite(x) ? "–" : Math.round(x).toLocaleString("en-US");
+const year = i => V.terms[i].term.replace(/^\S+ /, "");
+const BASE = () => V.terms.length - 1;
+const BASE_TERM = () => V.terms[BASE()].term;
+const pctG = () => Math.round(K.growth * 100), pctF = () => Math.round(K.fill * 100), pctB = () => Math.round(K.bump * 100);
+
+
+const admitted = (extra = F) => SS.filter(ROWS, extra).filter(r => K.labs || r.typ !== "LAB");
+
+
+function fillFilters(){
+  FILTERS.forEach(([k, all]) => {
+    const others = {...F, [k]: ""};
+    const values = [...new Set(admitted(others).map(r => r[k]))].sort();
+    if(F[k] && !values.includes(F[k])) F[k] = "";
+    document.getElementById("f-" + k).innerHTML = [["", all], ...values.map(v => [v, v])].map(([v, l]) =>
+      `<option value="${esc(v)}"${v === F[k] ? " selected" : ""}>${esc(l)}</option>`).join("");
+  });
+}
+
+function rebuild(){
+  const rows = admitted();
+  LIST = FP.lines(V.terms.map((_, i) => rows.filter(r => r.t === i)));
+  replan();
+}
+function replan(){
+  PLANNED = FP.plan(LIST, {fill: K.fill, growth: K.growth, bump: K.bump, trend: K.trend, maxSwing: CFG.maxSwing});
+  render();
+}
+
+
+function scopeName(){
+  const who = F.dep || F.col || "Example State";
+  const where = [F.cmp, F.mod && F.mod.toLowerCase(), F.lvl && F.lvl.replace(/ \(.*\)$/, "").toLowerCase()].filter(Boolean);
+  return esc(who) + (where.length ? ` (${esc(where.join(", "))})` : "");
+}
+function render(){
+  const t = FP.totals(PLANNED);
+  document.getElementById("headline").innerHTML =
+    `${scopeName()} filled <span class="n">${num(t.filled)}</span> seats in ${esc(BASE_TERM())}. ` +
+    `For ${esc(V.next)}, offer about <span class="n next">${num(t.toOffer)}</span> total seats.`;
+  document.getElementById("how").textContent =
+    `Total seats is how many seats to offer, not how many we expect to fill. About ${num(t.expected)} students are expected ` +
+    `(each course's ${K.trend === "equal" ? "trend over the last three Falls, each weighted equally" : "trend over the last three Falls, recent Falls weighted more"}, plus ${pctG()}% growth), and ${num(t.toOffer)} seats leaves room for them to fill ${pctF()}%. ` +
+    `It is a starting point: it does not know about program changes, new faculty, or a course a degree plan now requires.`;
+  renderTable();
+}
+
+
+const COLS = () => [
+  {key:"crs", sort: c => c.crs},
+  {key:"typ", sort: c => c.typ},
+  ...V.terms.map((_, i) => ({key:"h" + i, sort: c => c.hist[i]})),
+  {key:"size", sort: c => c.sizeLast},
+  {key:"toOffer", sort: c => c.toOffer},
+  {key:"sec", sort: c => c.sections.size ?? (c.sections.n ? c.expected / c.sections.n : 0)},
+];
+function head(key, label, sub, cls = "", span = ""){
+  const on = SORT.key === key;
+  const aria = on ? ` aria-sort="${SORT.dir > 0 ? "ascending" : "descending"}"` : "";
+  const arrow = `<span class="arrow" aria-hidden="true">${on ? (SORT.dir > 0 ? "▲" : "▼") : ""}</span>`;
+  return `<th scope="col" class="${cls}"${span}${aria}><button type="button" data-key="${key}"><span class="lbl">${esc(label)}${arrow}</span>${sub ? `<span class="sub">${esc(sub)}</span>` : ""}</button></th>`;
+}
+function visible(){
+  const q = Q.trim().toLowerCase();
+  const list = q ? PLANNED.filter(c => (c.crs + " " + c.ttl).toLowerCase().includes(q)) : PLANNED;
+  const col = COLS().find(c => c.key === SORT.key) || COLS()[0];
+  return list.slice().sort((a, b) => {
+    const x = col.sort(a), y = col.sort(b);
+    if(x == null && y == null) return 0; if(x == null) return 1; if(y == null) return -1;
+    const d = typeof x === "string" ? x.localeCompare(y) : x - y;
+    return d * SORT.dir || a.crs.localeCompare(b.crs) || a.typ.localeCompare(b.typ);
+  });
+}
+function renderTable(){
+  const list = visible(), b = BASE();
+  const live = V.terms.find(t => t.role === "inSession");
+  document.getElementById("count").textContent = `${num(list.length)} course${list.length === 1 ? "" : "s"}` +
+    (live ? `. *${live.term} is still in session, as of ${live.pulled}.` : "");
+  if(!list.length){ document.getElementById("tbl").innerHTML = `<div class="empty">No courses match. Clear the search or a filter.</div>`; return; }
+  const two = ' rowspan="2"';
+  document.getElementById("tbl").innerHTML = `<table>
+    <thead>
+      <tr>
+        ${head("crs", "Course", "", "left", two)}
+        ${head("typ", "Type", "", "", two)}
+        <th class="group" colspan="${V.terms.length}" scope="colgroup">Seats filled</th>
+        ${head("size", "Avg enrolled per section", "latest Fall, sections in brackets", "sizeh", two)}
+        ${head("toOffer", "Projected seat need for " + V.next, `seats to offer (not students), at ${pctF()}% fill and +${pctG()}% growth`, "proj", two)}
+        ${head("sec", "Enrolled per section", "sections needed in brackets", "sech")}
+      </tr>
+      <tr>${V.terms.map((t, i) => head("h" + i, t.term + (t.role === "inSession" ? "*" : ""), "")).join("")}
+        <td class="sech inslider"><label for="kBump">Raise section size</label>
+          <div class="row"><input type="range" id="kBump" min="0" max="20" step="1" value="${pctB()}"><output id="vBump" for="kBump">+${pctB()}%</output></div></td></tr>
+    </thead>
+    <tbody>${list.map(c => `<tr data-k="${esc(c.key)}"${rowClass(c)}>
+      <td class="course"><span class="code">${esc(c.crs)}</span><span class="title">${esc(c.ttl)}</span>${c.offeredLast ? "" :
+        `<span class="flag">${c.elsewhere.length ? `Ran as ${esc(c.elsewhere.join(", "))} in ${esc(year(b))}` : `Not offered in ${esc(BASE_TERM())}`}; not in the total</span>`}</td>
+      <td class="type">${esc(c.typ)}</td>
+      ${c.hist.map(h => `<td${h == null ? ' class="none"' : ""}>${num(h)}</td>`).join("")}
+      <td class="size">${sizeCell(c)}${c.sizeFrom === b ? "" : `<span class="from">${esc(year(c.sizeFrom))}</span>`}</td>
+      <td class="proj">${num(c.toOffer)}<span class="for">for ${num(c.expected)} students</span></td>
+      <td class="sec">${secCell(c)}</td>
+    </tr>${shown(c) ? placeRows(c, b) : ""}`).join("")}</tbody></table>`;
+  pinHeader();
+}
+
+
+function pinHeader(){
+  const t = document.querySelector("#tbl table");
+  if(t) t.style.setProperty("--row1", t.tHead.rows[0].getBoundingClientRect().height + "px");
+}
+
+
+const shown = c => K.places && c.places.length > 1;
+const rowClass = c => { const k = [c.offeredLast ? "" : "off", shown(c) ? "has-places" : ""].filter(Boolean).join(" "); return k ? ` class="${k}"` : ""; };
+function placeRows(c, b){
+  return c.places.map((p, i) => `<tr class="place${p.offeredLast ? "" : " gone"}${i === c.places.length - 1 ? " last" : ""}" data-k="${esc(c.key)}" data-p="${esc(p.where)}">
+      <td class="course"><span class="where">${esc(p.where)}${p.offeredLast ? "" : `<span class="flag">Not offered here in ${esc(BASE_TERM())}</span>`}</span></td>
+      <td class="type"></td>
+      ${p.hist.map(h => `<td${h == null ? ' class="none"' : ""}>${num(h)}</td>`).join("")}
+      <td class="size">${num(p.sizeLast)}<span class="nsize"> (${num(p.sectionsLast)} <small>section${p.sectionsLast === 1 ? "" : "s"}</small>)</span>${p.sizeFrom === b ? "" : `<span class="from">${esc(year(p.sizeFrom))}</span>`}</td>
+      <td class="proj">${p.toOffer == null ? "–" : `${num(p.toOffer)}<span class="for">for ${num(p.expected)} students</span>`}</td>
+      <td class="sec">${placeSec(p)}</td>
+    </tr>`).join("");
+}
+const placeSec = p => p.sections ? secCell(p) : "–";
+
+
+const sizeCell = c => !shown(c) && c.inPerson && c.online
+  ? `${num(c.inPerson.size)} in person<span class="nsize"> (${num(c.inPerson.n)})</span> · ${num(c.online.size)} online<span class="nsize"> (${num(c.online.n)})</span>`
+  : `${num(c.sizeLast)}<span class="nsize"> (${num(c.sectionsLast)} <small>section${c.sectionsLast === 1 ? "" : "s"}</small>)</span>`;
+const splitCsv = p => p ? `${Math.round(p.size)} (${p.n})` : "";
+const secCell = c => c.sections.size == null
+  ? `${num(c.sections.n)} <small>section${c.sections.n === 1 ? "" : "s"}</small><span class="nsize"> over ${c.places.filter(p => p.offeredLast).length} places</span>`
+  : `${num(c.sections.size)}<span class="nsize"> (${num(c.sections.n)} <small>section${c.sections.n === 1 ? "" : "s"}</small>)</span>`;
+function updateSections(){
+  PLANNED = FP.plan(LIST, {fill: K.fill, growth: K.growth, bump: K.bump, trend: K.trend, maxSwing: CFG.maxSwing});
+  const by = new Map(PLANNED.map(c => [c.key, c]));
+  document.querySelectorAll("#tbl tbody tr").forEach(tr => {
+    const c = by.get(tr.dataset.k);
+    if(!c) return;
+    const p = tr.dataset.p != null ? c.places.find(x => x.where === tr.dataset.p) : null;
+    tr.querySelector("td.sec").innerHTML = tr.dataset.p != null ? (p ? placeSec(p) : "–") : secCell(c);
+  });
+}
+
+function downloadCsv(){
+  const q = v => { const t = String(v ?? ""); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  const head = ["Course","Title","Type","Where","College","Department", ...V.terms.map(x => `${x.term} seats filled`),
+    "Avg enrolled per section (latest Fall)", "Sections (latest Fall)",
+    "In person: avg enrolled (sections)", "Online: avg enrolled (sections)", "Avg enrolled from", `Projected seat need for ${V.next} (${pctF()}% fill, +${pctG()}% growth, ${K.trend === "equal" ? "equal-weight" : "recent-weighted"} trend)`,
+    `Enrolled per section (+${pctB()}%)`, "Sections needed", "Note"];
+  
+  const body = visible().flatMap(c => [[c.crs, c.ttl, c.typ, c.places.length > 1 ? "All (total)" : (c.places[0] || {}).where, c.col, c.dep,
+    ...c.hist.map(x => x == null ? "" : x), Math.round(c.sizeLast), c.sectionsLast,
+    splitCsv(c.inPerson), splitCsv(c.online), V.terms[c.sizeFrom].term, c.toOffer,
+    c.sections.size ?? "", c.sections.n,
+    c.offeredLast ? "" : c.elsewhere.length ? `${BASE_TERM()}: ran as ${c.elsewhere.join(", ")}` : `not offered ${BASE_TERM()}`],
+    ...(shown(c) ? c.places.map(p => [c.crs, c.ttl, c.typ, p.where, c.col, c.dep,
+      ...p.hist.map(x => x == null ? "" : x), Math.round(p.sizeLast), p.sectionsLast, "", "", V.terms[p.sizeFrom].term,
+      p.toOffer ?? "", p.sections ? p.sections.size : "", p.sections ? p.sections.n : "",
+      p.offeredLast ? "part of the total above" : `not offered here ${BASE_TERM()}`]) : [])]);
+  const csv = [head, ...body].map(line => line.map(q).join(",")).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["﻿" + csv], {type:"text/csv"}));
+  a.download = `${V.next.replace(" ", "-").toLowerCase()}-seat-forecast${F.dep ? "-" + F.dep.replace(/\W+/g, "-").toLowerCase() : ""}.csv`;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+}
+
+function renderNotes(){
+  const b = BASE_TERM();
+  document.getElementById("notes").innerHTML = [
+    `<b>Seats filled</b> is enrollment in each Fall, for each course and section type, over every campus and modality the filters include. ${esc(b)} is still in session; its figures are as exported ${esc(V.terms[BASE()].pulled)}.`,
+    `<b>Total seats</b> is how many seats to offer, not how many students we expect. Expected students come from a trend line through the Falls a course ran, carried one year on, plus the growth you set. The <b>Trend</b> choice sets how the line is drawn. <i>Recent Falls weighted more</i>, the default, weights each Fall by how recent it is (the oldest counts once, the next twice, ${esc(b)} three times), so a jump or dip two years ago moves next Fall less than last Fall does. <i>All Falls weighted equally</i> counts every Fall the same. A course that grows by the same amount each year projects the same either way. Either way the line is kept within ${Math.round(CFG.maxSwing * 100)}% of its latest Fall. Total seats is that number divided by the fill target and rounded up: 85 expected students at 85% fill need 100 seats.`,
+    `<b>Avg enrolled per section</b> is the average number of students enrolled in each section in ${esc(b)}, over every section of the course and type the filters include, the same measure as Seat Planning's average section size. Where a course had both, in-person and online sections are shown apart, each with its number of sections: one large online section can lift the average above what any classroom section holds. For a course not offered in ${esc(b)}, it comes from the most recent Fall it ran, and that year is shown under the figure.`,
+    `<b>Sections needed</b> is the expected students (shown under each seat need) divided by a section size and rounded up. The section size is the average enrolled per section over all of a course's sections, in person and online together, raised by the "Raise section size" slider and rounded to whole students. At 0% it is last Fall's average. Because the section size counts students, not seats, sections are worked from students: working them from the seat need would count the fill headroom twice.`,
+    `<b>Left out</b>: practicums, internships, field placements and clinical teaching, which are not planned by seats. Independent study, thesis and dissertation are never in this data. ${(CFG.excludeColleges || []).length ? `Also left out: ${esc(CFG.excludeColleges.join(" and "))}, which had one section each.` : ""} Labs show unless you switch them off; combined lecture-labs always show.`,
+    `<b>Courses taught in more than one place</b> (on more than one campus, online as well as in person, or hybrid as well as face to face) show a line for each place under the course, with its own seats filled each Fall and its own average enrolled per section. The course's projected seat need is shared out over the places it ran in ${esc(b)}, by each place's share of its ${esc(b)} students, and each place's sections are worked from its share at its own section size: a large online section and a small Metro Center one are not averaged together. The course's sections needed are the sum of its places'. The trend is still the course's own, over every place together, so a place's line follows its share of last Fall, not its own trend; a place that is growing or shrinking against the others can be read from its Falls. A place a course no longer ran in ${esc(b)} is shown in grey and gets no seats. Switch off "Show each campus and online" for one line per course.`,
+    `<b>Courses not offered in ${esc(b)}</b> are listed in grey and left out of the total. If the course ran as another section type that year (several math and science courses became combined lecture-labs), the row says so.`,
+    `<b>Online</b>: the campus filter puts online and two-way video sections under "${esc(FP.ONLINE)}", whichever campus the scan names for them.`,
+    `<b>Data</b>: invented for this demo, shaped like one course section scan per term. Example State University and everything in it are made up. No instructor names are in this file.`,
+  ].map(x => `<li>${x}</li>`).join("");
+}
+
+
+function renderStamp(){
+  const box = document.getElementById("stamp");
+  if(!V.dataDates || !V.dataDates.text) return;
+  box.textContent = `Data: ${V.dataDates.text}.`;
+  if(COPY_MADE) box.append(document.createElement("br"), `Page refreshed ${COPY_MADE}.`);
+}
+
+function showKnobs(){
+  document.getElementById("vFill").textContent = pctF() + "%";
+  document.getElementById("vGrow").textContent = "+" + pctG() + "%";
+}
+
+
+let pending = 0;
+const soon = fn => { if(pending) return; pending = requestAnimationFrame(() => { pending = 0; fn(); }); };
+
+function wire(){
+  FILTERS.forEach(([k]) => document.getElementById("f-" + k).addEventListener("change", e => {
+    F[k] = e.target.value; if(k === "col") F.dep = ""; fillFilters(); rebuild();
+  }));
+  document.getElementById("clearFilters").addEventListener("click", () => { Object.keys(F).forEach(k => F[k] = ""); fillFilters(); rebuild(); });
+  const fill = document.getElementById("kFill"), grow = document.getElementById("kGrow");
+  fill.addEventListener("input", () => { K.fill = Number(fill.value) / 100; showKnobs(); soon(replan); });
+  grow.addEventListener("input", () => { K.growth = Number(grow.value) / 100; showKnobs(); soon(replan); });
+  
+  const tbl = document.getElementById("tbl");
+  tbl.addEventListener("input", e => {
+    if(e.target.id !== "kBump") return;
+    K.bump = Number(e.target.value) / 100;
+    document.getElementById("vBump").textContent = "+" + pctB() + "%";
+    soon(updateSections);
+  });
+  tbl.addEventListener("change", e => {
+    if(e.target.id !== "kBump" || SORT.key !== "sec") return;
+    renderTable(); document.getElementById("kBump").focus();
+  });
+  document.getElementById("kLabs").addEventListener("change", e => { K.labs = e.target.checked; fillFilters(); rebuild(); });
+  document.getElementById("kPlaces").addEventListener("change", e => { K.places = e.target.checked; renderTable(); });
+  window.addEventListener("resize", () => soon(pinHeader));
+  document.getElementById("kTrend").addEventListener("change", e => { K.trend = e.target.value; replan(); });
+  document.getElementById("q").addEventListener("input", e => { Q = e.target.value; soon(renderTable); });
+  document.getElementById("csv").addEventListener("click", downloadCsv);
+  document.getElementById("tbl").addEventListener("click", e => {
+    const btn = e.target.closest("button[data-key]");
+    if(!btn) return;
+    const key = btn.dataset.key;
+    SORT.dir = SORT.key === key ? -SORT.dir : (["crs", "typ"].includes(key) ? 1 : -1);
+    SORT.key = key;
+    renderTable();
+    const again = document.querySelector(`#tbl button[data-key="${key}"]`);
+    if(again) again.focus();
+  });
+}
+
+(function start(){
+  CFG = V.settings;
+  const out = CFG.excludeTypes || [], gone = CFG.excludeColleges || [];
+  ROWS = FP.onlineCampus(SS.decode(V)).filter(r => !out.includes(r.typ) && !gone.includes(r.col));
+  if(!V.terms.length){ document.getElementById("tbl").innerHTML = `<div class="empty">No Fall term with enrollment is on file.</div>`; return; }
+  K.fill = CFG.defaultFill; K.growth = CFG.defaultGrowth || 0; K.labs = CFG.labsByDefault !== false;
+  const fill = document.getElementById("kFill"), grow = document.getElementById("kGrow");
+  fill.min = Math.round(CFG.minFill * 100); fill.max = Math.round(CFG.maxFill * 100); fill.value = pctF();
+  grow.max = Math.round(CFG.maxGrowth * 100); grow.value = pctG();
+  document.getElementById("kLabs").checked = K.labs;
+  document.getElementById("kPlaces").checked = K.places;
+  K.trend = CFG.defaultTrend || "recent";
+  document.getElementById("kTrend").value = K.trend;
+  showKnobs(); renderStamp(); renderNotes(); fillFilters(); wire(); rebuild();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{
+  "scenario": {
+    "fill": 0.85,
+    "growth": 0.1,
+    "bump": 0.2,
+    "trend": "recent",
+    "labs": true,
+    "filters": {
+      "col": "Arts & Humanities",
+      "cmp": "Online (any campus)"
+    }
+  },
+  "terms": [
+    "Fall 2024",
+    "Fall 2025",
+    "Fall 2026"
+  ],
+  "next": "Fall 2027",
+  "totals": {
+    "lines": 19,
+    "notLast": 1,
+    "filled": 848,
+    "trend": 902,
+    "expected": 993,
+    "grown": 91,
+    "toOffer": 1179
+  }
+}
